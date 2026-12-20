@@ -1,0 +1,28 @@
+{
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "description": "Website pendampingan pengobatan TB dengan deteksi risiko putus berobat, triase efek samping, dan tindak lanjut PMO/petugas closed-loop.",
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.5.3",
+    "typescript": "^5"
+  },
+  "name": "website-pendampingan-pengobatan-tb",
+  "private": true,
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev",
+    "lint": "eslint",
+    "start": "next start",
+    "test:risk": "node scripts/test-risk.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "version": "0.1.0",
+  "type": "module"
+}

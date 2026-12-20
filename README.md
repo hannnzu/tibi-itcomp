@@ -284,5 +284,3 @@ dan pembekuan versi repositori sebelum pengumpulan.
 Kode demo ini dibuat untuk keperluan IT Competition 2026. Statistik dan tautan
 sumber tetap merupakan milik penerbit masing-masing dan dicantumkan sebagai
 referensi.
-#   t i b i - t u b e r c u l o s i s  
- 
