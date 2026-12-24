@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BARRIER_LABELS,
   DANGER_SYMPTOMS,
@@ -9,6 +9,12 @@ import {
   summarizeCheckIn,
 } from "@/lib/risk";
 import { createSeedTasks } from "@/lib/seed";
+import {
+  loadRemoteTasks,
+  saveCheckInRemote,
+  updateTaskRemote,
+} from "@/lib/data/tasks";
+import SupabaseAuth from "@/components/SupabaseAuth";
 import type {
   BarrierId,
   CheckInInput,
@@ -181,6 +187,19 @@ export default function TbSupportDemo() {
   const [discreetMode, setDiscreetMode] = useState(initialState.discreetMode);
   const [feedback, setFeedback] = useState("");
 
+  const refreshRemoteTasks = useCallback(() => {
+    void loadRemoteTasks().then((remoteTasks) => {
+      if (remoteTasks && remoteTasks.length > 0) {
+        setTasks(remoteTasks);
+        setSelectedTaskId(sortTasks(remoteTasks)[0]?.id ?? "");
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    refreshRemoteTasks();
+  }, [refreshRemoteTasks]);
+
   useEffect(() => {
     window.localStorage.setItem(
       STORAGE_KEY,
@@ -262,6 +281,10 @@ export default function TbSupportDemo() {
         : "Check-in tersimpan. Tidak ada tindak lanjut khusus yang perlu dibuat saat ini.",
     );
 
+    void saveCheckInRemote(demoTask).then((saved) => {
+      if (saved) refreshRemoteTasks();
+    });
+
     window.setTimeout(() => {
       document
         .getElementById("hasil-checkin")
@@ -301,6 +324,14 @@ export default function TbSupportDemo() {
           : task,
       ),
     );
+    void updateTaskRemote({
+      ...selectedTask,
+      followUpNote: note,
+      status:
+        selectedTask.status === "selesai"
+          ? selectedTask.status
+          : "ditindaklanjuti",
+    });
     setFeedback(`Catatan tindak lanjut untuk ${selectedTask.patientCode} tersimpan.`);
   }
 
@@ -324,6 +355,11 @@ export default function TbSupportDemo() {
           : task,
       ),
     );
+    void updateTaskRemote({
+      ...selectedTask,
+      followUpNote: note,
+      status: "selesai",
+    });
     setFeedback(
       `Tugas ${selectedTask.patientCode} selesai. Lingkar tindak lanjutnya sudah tertutup dan tercatat.`,
     );
@@ -338,21 +374,23 @@ export default function TbSupportDemo() {
           : task,
       ),
     );
+    void updateTaskRemote({ ...selectedTask, status: "ditindaklanjuti" });
     setFeedback(`Tugas ${selectedTask.patientCode} dibuka kembali untuk ditindaklanjuti.`);
   }
 
   return (
-    <div className="demo-shell">
-      <div className="demo-toolbar" aria-label="Kontrol demo">
-        <div className="demo-role-links">
-          <a href="#checkin-pasien">1. Check-in pasien</a>
-          <a href="#hasil-checkin">2. Hasil risiko</a>
-          <a href="#antrean-tindak-lanjut">3. Antrean tindak lanjut</a>
+    <div className="space-y-4">
+      <SupabaseAuth onSessionChange={refreshRemoteTasks} />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border-subtle bg-surface p-3" aria-label="Kontrol demo">
+        <div className="flex flex-wrap gap-1 text-sm font-medium">
+          <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#checkin-pasien">1. Check-in Pasien</a>
+          <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#hasil-checkin">2. Hasil Risiko</a>
+          <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#antrean-tindak-lanjut">3. Antrean Tindak Lanjut</a>
         </div>
-        <div className="demo-actions">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className={`toggle-button ${discreetMode ? "is-active" : ""}`}
+            className={`flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none border border-border-strong bg-surface text-ink hover:bg-surface-subtle ${discreetMode ? "is-active" : ""}`}
             aria-pressed={discreetMode}
             onClick={() => {
               setDiscreetMode((value) => !value);
@@ -363,47 +401,47 @@ export default function TbSupportDemo() {
               );
             }}
           >
-            <span aria-hidden="true">{discreetMode ? "●" : "○"}</span>
             Mode diskret {discreetMode ? "aktif" : "nonaktif"}
           </button>
-          <button type="button" className="ghost-button" onClick={resetDemo}>
-            Reset data demo
+          <button type="button" className="flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none text-ink-secondary hover:bg-surface-subtle hover:text-ink" onClick={resetDemo}>
+            Atur Ulang Data Demo
           </button>
         </div>
       </div>
 
-      <p className="sample-data-note">
+      <p className="rounded-card border border-warning bg-warning-bg px-4 py-3 text-sm text-ink-secondary">
         <strong>Data contoh:</strong> semua pasien dan laporan pada demo ini adalah data
         dummy untuk keperluan lomba. Jangan masukkan data medis pribadi yang sebenarnya.
       </p>
 
       {feedback ? (
-        <p className="feedback" role="status" aria-live="polite">
+        <p className="rounded-card border border-accent bg-accent-subtle px-4 py-3 text-sm font-medium text-accent-hover" role="status" aria-live="polite">
           {feedback}
         </p>
       ) : null}
 
-      <div className="demo-grid">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         <form
           id="checkin-pasien"
-          className="panel checkin-panel"
+          className="rounded-panel border border-border-subtle bg-surface p-5 sm:p-6 space-y-6"
           onSubmit={submitCheckIn}
         >
-          <div className="panel-heading">
-            <span className="step-badge">Langkah 1</span>
+          <div className="flex gap-3">
+            <span className="h-fit shrink-0 rounded-full bg-accent-subtle px-3 py-1 text-xs font-semibold text-accent-hover">Langkah 1</span>
             <div>
-              <h3>{terms.title}</h3>
-              <p>{terms.intro}</p>
+              <h3 className="text-xl font-semibold text-ink">{terms.title}</h3>
+              <p className="mt-1 text-sm text-ink-secondary">{terms.intro}</p>
             </div>
           </div>
 
-          <div className="preset-box">
-            <p>Isi cepat untuk demo:</p>
-            <div className="preset-grid">
+          <div className="rounded-card bg-surface-subtle p-4">
+            <p className="text-sm font-semibold text-ink">Isi cepat untuk demo</p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {PRESETS.map((preset) => (
                 <button
                   key={preset.label}
                   type="button"
+                  className="min-h-12 rounded-control border border-border-strong bg-surface px-3 py-2 text-left transition-colors duration-150 hover:border-accent hover:bg-accent-subtle"
                   onClick={() => {
                     setForm(preset.value);
                     setFeedback(
@@ -411,16 +449,16 @@ export default function TbSupportDemo() {
                     );
                   }}
                 >
-                  <strong>{preset.label}</strong>
-                  <span>{preset.description}</span>
+                  <strong className="block text-sm text-ink">{preset.label}</strong>
+                  <span className="block text-xs text-ink-muted">{preset.description}</span>
                 </button>
               ))}
             </div>
           </div>
 
-          <fieldset>
-            <legend>Dosis {terms.medicine} hari ini</legend>
-            <div className="segmented-control">
+          <fieldset className="space-y-3">
+            <legend className="mb-3 text-sm font-semibold text-ink">Dosis {terms.medicine} hari ini</legend>
+            <div className="grid grid-cols-3 gap-2">
               {(
                 [
                   ["sudah", "Sudah diminum"],
@@ -428,9 +466,9 @@ export default function TbSupportDemo() {
                   ["terlewat", "Terlewat"],
                 ] as Array<[DoseStatus, string]>
               ).map(([value, label]) => (
-                <label key={value} className={form.doseStatus === value ? "selected" : ""}>
+                <label key={value} className={`flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-control border px-2 text-center text-sm font-medium ${form.doseStatus === value ? "border-accent bg-accent-subtle text-accent-hover" : "border-border-strong bg-surface text-ink-secondary"}`}>
                   <input
-                    type="radio"
+                    type="radio" className="sr-only"
                     name="doseStatus"
                     value={value}
                     checked={form.doseStatus === value}
@@ -442,11 +480,11 @@ export default function TbSupportDemo() {
             </div>
           </fieldset>
 
-          <div className="number-grid">
-            <label>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label className="block text-sm font-semibold text-ink">
               Dosis terlewat 7 hari terakhir
               <input
-                type="number"
+                type="number" className="mt-1.5 block h-12 w-full rounded-control border border-border-strong bg-surface px-3 font-normal tabular-nums text-ink focus:border-accent"
                 min={0}
                 max={7}
                 value={form.missedDosesLast7Days}
@@ -458,10 +496,10 @@ export default function TbSupportDemo() {
                 }
               />
             </label>
-            <label>
+            <label className="block text-sm font-semibold text-ink">
               Sisa {terms.medicine} (hari)
               <input
-                type="number"
+                type="number" className="mt-1.5 block h-12 w-full rounded-control border border-border-strong bg-surface px-3 font-normal tabular-nums text-ink focus:border-accent"
                 min={0}
                 max={60}
                 value={form.medicineDaysLeft}
@@ -473,10 +511,10 @@ export default function TbSupportDemo() {
                 }
               />
             </label>
-            <label>
+            <label className="block text-sm font-semibold text-ink">
               Kontrol berikutnya (hari lagi)
               <input
-                type="number"
+                type="number" className="mt-1.5 block h-12 w-full rounded-control border border-border-strong bg-surface px-3 font-normal tabular-nums text-ink focus:border-accent"
                 min={-30}
                 max={60}
                 value={form.daysUntilControl}
@@ -487,17 +525,17 @@ export default function TbSupportDemo() {
                   }))
                 }
               />
-              <small>Isi angka negatif bila jadwal kontrol sudah terlewat.</small>
+              <small className="mt-1 block text-xs font-normal text-ink-muted">Isi angka negatif bila jadwal kontrol sudah terlewat.</small>
             </label>
           </div>
 
-          <fieldset>
-            <legend>Keluhan atau efek samping yang dirasakan</legend>
-            <div className="check-grid">
+          <fieldset className="space-y-3">
+            <legend className="mb-3 text-sm font-semibold text-ink">Keluhan atau efek samping yang dirasakan</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
               {COMMON_SYMPTOMS.map((symptom) => (
-                <label key={symptom} className="check-card">
+                <label key={symptom} className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-control border border-border-strong bg-surface px-3 py-2 text-sm text-ink has-checked:border-accent has-checked:bg-accent-subtle">
                   <input
-                    type="checkbox"
+                    type="checkbox" className="h-5 w-5 shrink-0 accent-[#0f766e]"
                     checked={form.symptoms.includes(symptom)}
                     onChange={() =>
                       setForm((current) => ({
@@ -512,18 +550,18 @@ export default function TbSupportDemo() {
             </div>
           </fieldset>
 
-          <fieldset className="danger-fieldset">
-            <legend>Tanda bahaya — pilih bila ada</legend>
+          <fieldset className="rounded-card border border-error bg-error-bg/40 p-4">
+            <legend className="mb-3 text-sm font-semibold text-ink">Tanda bahaya, pilih bila ada</legend>
             <p>
               Bila salah satu keluhan ini muncul, segera hubungi {terms.companion} atau
               fasilitas kesehatan. Jangan mengubah atau menghentikan dosis tanpa arahan
               tenaga kesehatan.
             </p>
-            <div className="check-grid">
+            <div className="grid gap-2 sm:grid-cols-2">
               {DANGER_SYMPTOMS.map((symptom) => (
-                <label key={symptom} className="check-card danger-check">
+                <label key={symptom} className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-control border border-border-strong bg-surface px-3 py-2 text-sm text-ink has-checked:border-accent has-checked:bg-accent-subtle has-checked:border-error has-checked:bg-error-bg">
                   <input
-                    type="checkbox"
+                    type="checkbox" className="h-5 w-5 shrink-0 accent-[#0f766e]"
                     checked={form.symptoms.includes(symptom)}
                     onChange={() =>
                       setForm((current) => ({
@@ -538,9 +576,9 @@ export default function TbSupportDemo() {
             </div>
           </fieldset>
 
-          <fieldset>
-            <legend>Seberapa mengganggu keluhan tersebut?</legend>
-            <div className="disturbance-grid">
+          <fieldset className="space-y-3">
+            <legend className="mb-3 text-sm font-semibold text-ink">Seberapa mengganggu keluhan tersebut?</legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {[
                 "Tidak mengganggu",
                 "Sedikit mengganggu",
@@ -549,10 +587,10 @@ export default function TbSupportDemo() {
               ].map((label, index) => (
                 <label
                   key={label}
-                  className={form.disturbanceLevel === index ? "selected" : ""}
+                  className={`flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-control border px-2 py-2 text-center text-xs ${form.disturbanceLevel === index ? "border-accent bg-accent-subtle text-accent-hover" : "border-border-strong bg-surface text-ink-secondary"}`}
                 >
                   <input
-                    type="radio"
+                    type="radio" className="sr-only"
                     name="disturbanceLevel"
                     checked={form.disturbanceLevel === index}
                     onChange={() =>
@@ -569,13 +607,13 @@ export default function TbSupportDemo() {
             </div>
           </fieldset>
 
-          <fieldset>
-            <legend>Hambatan yang sedang dirasakan</legend>
-            <div className="check-grid">
+          <fieldset className="space-y-3">
+            <legend className="mb-3 text-sm font-semibold text-ink">Hambatan yang sedang dirasakan</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
               {BARRIERS.map((barrier) => (
-                <label key={barrier} className="check-card">
+                <label key={barrier} className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-control border border-border-strong bg-surface px-3 py-2 text-sm text-ink has-checked:border-accent has-checked:bg-accent-subtle">
                   <input
-                    type="checkbox"
+                    type="checkbox" className="h-5 w-5 shrink-0 accent-[#0f766e]"
                     checked={form.barriers.includes(barrier)}
                     onChange={() =>
                       setForm((current) => ({
@@ -594,20 +632,20 @@ export default function TbSupportDemo() {
             </div>
           </fieldset>
 
-          <button type="submit" className="primary-button submit-button">
-            Kirim check-in dan lihat hasil risiko
+          <button type="submit" className="flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none bg-accent text-white hover:bg-accent-hover active:scale-[0.98] w-full text-base">
+            Kirim Check-in dan Lihat Hasil
           </button>
-          <p className="form-disclaimer">
+          <p className="text-xs text-ink-muted">
             Skor risiko adalah alat bantu prioritas tindak lanjut, bukan diagnosis atau
             prediksi medis. Keputusan pengobatan tetap berada pada tenaga kesehatan.
           </p>
         </form>
 
-        <section id="hasil-checkin" className="panel result-panel" aria-live="polite">
-          <div className="panel-heading">
-            <span className="step-badge">Langkah 2</span>
+        <section id="hasil-checkin" className="rounded-panel border border-border-subtle bg-surface p-5 sm:p-6 space-y-5" aria-live="polite">
+          <div className="flex gap-3">
+            <span className="h-fit shrink-0 rounded-full bg-accent-subtle px-3 py-1 text-xs font-semibold text-accent-hover">Langkah 2</span>
             <div>
-              <h3>Hasil risiko yang transparan</h3>
+              <h3 className="text-xl font-semibold text-ink">Hasil risiko yang transparan</h3>
               <p>
                 Setiap poin berasal dari aturan yang dapat dijelaskan, bukan skor kotak
                 hitam.
@@ -617,76 +655,76 @@ export default function TbSupportDemo() {
 
           {lastResult ? (
             <>
-              <div className={`risk-summary risk-${lastResult.level}`}>
+              <div className={`rounded-card border p-5 risk-${lastResult.level}`}>
                 <div>
-                  <span className="risk-label">{LEVEL_LABELS[lastResult.level]}</span>
-                  <strong>{lastResult.score}</strong>
+                  <span className="text-sm font-semibold">{LEVEL_LABELS[lastResult.level]}</span>
+                  <strong className="block text-4xl font-bold tabular-nums text-ink">{lastResult.score}</strong>
                   <span>dari 100 poin sinyal risiko</span>
                 </div>
                 <div
-                  className="risk-meter"
+                  className="mt-4 h-2 overflow-hidden rounded-full bg-surface-subtle"
                   role="meter"
                   aria-label={`Skor risiko ${lastResult.score} dari 100`}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={lastResult.score}
                 >
-                  <span style={{ width: `${lastResult.score}%` }} />
+                  <span className={`block h-full rounded-full ${lastResult.level === "tinggi" ? "bg-error" : lastResult.level === "sedang" ? "bg-warning" : "bg-success"}`} style={{ width: `${lastResult.score}%` }} />
                 </div>
                 <p>{lastResult.patientMessage}</p>
               </div>
 
               {lastResult.triageLevel === "segera" ? (
-                <div className="danger-alert" role="alert">
+                <div className="rounded-card border border-error bg-error-bg p-4 text-sm text-ink" role="alert">
                   <strong>Perlu penilaian segera.</strong>
                   <p>{lastResult.recommendedAction}</p>
                 </div>
               ) : (
-                <div className="action-box">
+                <div className="rounded-card bg-accent-subtle p-4 text-sm text-ink-secondary">
                   <strong>Tindakan yang disarankan</strong>
                   <p>{lastResult.recommendedAction}</p>
                 </div>
               )}
 
-              <h4>Faktor yang membentuk skor</h4>
+              <h4 className="font-semibold text-ink">Faktor yang membentuk skor</h4>
               {lastResult.factors.length > 0 ? (
-                <ul className="factor-list">
+                <ul className="divide-y divide-border-subtle rounded-card border border-border-subtle">
                   {lastResult.factors.map((factor) => (
-                    <li key={factor.id}>
+                    <li key={factor.id} className="flex items-start justify-between gap-4 px-4 py-3">
                       <div>
-                        <strong>{factor.label}</strong>
-                        <p>{factor.explanation}</p>
+                        <strong className="text-sm text-ink">{factor.label}</strong>
+                        <p className="text-sm text-ink-secondary">{factor.explanation}</p>
                       </div>
-                      <span>+{factor.points}</span>
+                      <span className="shrink-0 font-semibold tabular-nums text-ink">+{factor.points}</span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="empty-state">
+                <p className="rounded-card bg-surface-subtle p-4 text-sm text-ink-secondary">
                   Tidak ada faktor risiko yang terdeteksi dari check-in ini. Tetap lanjutkan
                   pengobatan dan laporkan perubahan kondisi berikutnya.
                 </p>
               )}
 
-              <a className="secondary-link" href="#antrean-tindak-lanjut">
-                Lihat antrean tindak lanjut
+              <a className="inline-flex min-h-12 items-center text-sm font-semibold text-accent hover:text-accent-hover" href="#antrean-tindak-lanjut">
+                Lihat Antrean Tindak Lanjut
               </a>
             </>
           ) : (
-            <div className="result-placeholder">
-              <div className="placeholder-ring" aria-hidden="true">
+            <div className="rounded-card bg-surface-subtle p-5 text-sm text-ink-secondary">
+              <div className="hidden" aria-hidden="true">
                 ?
               </div>
-              <h4>Belum ada check-in baru</h4>
+              <h4 className="font-semibold text-ink">Belum ada check-in baru</h4>
               <p>
                 Gunakan salah satu contoh cepat atau isi formulir, lalu kirim check-in.
                 Hasilnya akan menunjukkan level risiko, faktor penyebab, dan apakah laporan
                 perlu masuk antrean {terms.companion}.
               </p>
-              <ul>
-                <li>0–24 poin: risiko rendah</li>
-                <li>25–54 poin: risiko sedang</li>
-                <li>55–100 poin: risiko tinggi</li>
+              <ul className="mt-3 list-disc space-y-1 pl-5">
+                <li>0 sampai 24 poin: risiko rendah</li>
+                <li>25 sampai 54 poin: risiko sedang</li>
+                <li>55 sampai 100 poin: risiko tinggi</li>
                 <li>Tanda bahaya selalu diprioritaskan untuk penilaian segera</li>
               </ul>
             </div>
@@ -694,35 +732,35 @@ export default function TbSupportDemo() {
         </section>
       </div>
 
-      <section id="antrean-tindak-lanjut" className="panel queue-panel">
-        <div className="queue-heading">
-          <div className="panel-heading">
-            <span className="step-badge">Langkah 3</span>
+      <section id="antrean-tindak-lanjut" className="rounded-panel border border-border-subtle bg-surface p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex gap-3">
+            <span className="h-fit shrink-0 rounded-full bg-accent-subtle px-3 py-1 text-xs font-semibold text-accent-hover">Langkah 3</span>
             <div>
-              <h3>{terms.queueTitle}</h3>
+              <h3 className="text-xl font-semibold text-ink">{terms.queueTitle}</h3>
               <p>
                 Tugas terbuka diurutkan dari risiko tertinggi dan laporan yang lebih dulu
                 masuk. Semua pasien berikut adalah data contoh.
               </p>
             </div>
           </div>
-          <div className="queue-stats" aria-label="Ringkasan antrean">
+          <div className="flex gap-6" aria-label="Ringkasan antrean">
             <div>
-              <strong>{openCount}</strong>
-              <span>tugas terbuka</span>
+              <strong className="block text-2xl font-bold tabular-nums text-ink">{openCount}</strong>
+              <span className="text-xs text-ink-muted">tugas terbuka</span>
             </div>
             <div>
-              <strong>{highCount}</strong>
-              <span>risiko tinggi</span>
+              <strong className="block text-2xl font-bold tabular-nums text-ink">{highCount}</strong>
+              <span className="text-xs text-ink-muted">risiko tinggi</span>
             </div>
             <div>
-              <strong>{completedCount}</strong>
-              <span>selesai tercatat</span>
+              <strong className="block text-2xl font-bold tabular-nums text-ink">{completedCount}</strong>
+              <span className="text-xs text-ink-muted">selesai tercatat</span>
             </div>
           </div>
         </div>
 
-        <div className="filter-row" aria-label="Filter antrean">
+        <div className="flex flex-wrap gap-2" aria-label="Filter antrean">
           {(
             [
               ["semua", "Semua"],
@@ -734,7 +772,7 @@ export default function TbSupportDemo() {
               key={value}
               type="button"
               aria-pressed={queueFilter === value}
-              className={queueFilter === value ? "is-active" : ""}
+              className={`flex min-h-12 items-center rounded-control border px-4 text-sm font-semibold transition-colors duration-150 ${queueFilter === value ? "border-accent bg-accent text-white" : "border-border-strong bg-surface text-ink-secondary hover:bg-surface-subtle"}`}
               onClick={() => setQueueFilter(value)}
             >
               {label}
@@ -742,104 +780,104 @@ export default function TbSupportDemo() {
           ))}
         </div>
 
-        <div className="queue-grid">
-          <div className="task-list" aria-label="Daftar tugas tindak lanjut">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div className="space-y-2" aria-label="Daftar tugas tindak lanjut">
             {visibleTasks.length > 0 ? (
               visibleTasks.map((task) => (
                 <button
                   key={task.id}
                   type="button"
-                  className={`task-card ${selectedTask?.id === task.id ? "is-selected" : ""}`}
+                  className={`w-full rounded-card border border-border-subtle bg-surface p-4 text-left transition-colors duration-150 hover:border-border-strong motion-reduce:transition-none ${selectedTask?.id === task.id ? "is-selected" : ""}`}
                   onClick={() => selectTask(task)}
                   aria-pressed={selectedTask?.id === task.id}
                 >
-                  <span className="task-card-top">
+                  <span className="flex items-center justify-between gap-2">
                     <strong>{task.patientCode}</strong>
-                    <span className={`risk-badge risk-${task.risk.level}`}>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums risk-${task.risk.level}`}>
                       {LEVEL_LABELS[task.risk.level]} · {task.risk.score}
                     </span>
                   </span>
-                  <span className="task-patient">{task.patientLabel}</span>
-                  <span className="task-meta">
+                  <span className="mt-1 block font-medium text-ink">{task.patientLabel}</span>
+                  <span className="mt-0.5 block text-xs text-ink-muted">
                     {task.treatmentLabel} · {task.createdAtLabel}
                   </span>
-                  <span className={`status-badge status-${task.status}`}>
+                  <span className={`mt-2 inline-block rounded-full px-2.5 py-1 text-xs font-semibold status-${task.status}`}>
                     {STATUS_LABELS[task.status]}
                   </span>
                 </button>
               ))
             ) : (
-              <p className="empty-state">Tidak ada tugas pada filter ini.</p>
+              <p className="rounded-card bg-surface-subtle p-4 text-sm text-ink-secondary">Tidak ada tugas pada filter ini.</p>
             )}
           </div>
 
           {selectedTask ? (
-            <article className="task-detail" aria-label="Detail tugas terpilih">
-              <div className="task-detail-heading">
+            <article className="space-y-5 rounded-card border border-border-subtle p-5" aria-label="Detail tugas terpilih">
+              <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="eyebrow">{selectedTask.patientCode} · data contoh</p>
-                  <h4>{selectedTask.patientLabel}</h4>
+                  <p className="text-xs font-semibold text-ink-muted">{selectedTask.patientCode} · data contoh</p>
+                  <h4 className="text-lg font-semibold text-ink">{selectedTask.patientLabel}</h4>
                   <p>
                     {selectedTask.treatmentLabel} · dilaporkan {selectedTask.createdAtLabel}
                   </p>
                 </div>
-                <span className={`risk-badge risk-${selectedTask.risk.level}`}>
+                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums risk-${selectedTask.risk.level}`}>
                   {LEVEL_LABELS[selectedTask.risk.level]} · {selectedTask.risk.score}/100
                 </span>
               </div>
 
-              <div className="detail-block">
-                <h5>Ringkasan laporan</h5>
+              <div className="space-y-2 text-sm text-ink-secondary">
+                <h5 className="font-semibold text-ink">Ringkasan laporan</h5>
                 <p>{selectedTask.summary}</p>
               </div>
 
-              <div className="detail-block">
-                <h5>Alasan prioritas</h5>
+              <div className="space-y-2 text-sm text-ink-secondary">
+                <h5 className="font-semibold text-ink">Alasan prioritas</h5>
                 {selectedTask.risk.factors.length > 0 ? (
-                  <ul className="compact-factor-list">
+                  <ul className="divide-y divide-border-subtle">
                     {selectedTask.risk.factors.map((factor) => (
-                      <li key={factor.id}>
+                      <li key={factor.id} className="flex items-center justify-between gap-4 py-2">
                         <span>{factor.label}</span>
-                        <strong>+{factor.points}</strong>
+                        <strong className="tabular-nums text-ink">+{factor.points}</strong>
                       </li>
                     ))}
                   </ul>
                 ) : (
                   <p>Tidak ada faktor risiko khusus pada laporan ini.</p>
                 )}
-                <p className="recommended-action">{selectedTask.risk.recommendedAction}</p>
+                <p className="rounded-control bg-accent-subtle p-3 text-ink-secondary">{selectedTask.risk.recommendedAction}</p>
               </div>
 
-              <label className="note-label" htmlFor="follow-up-note">
+              <label className="block text-sm font-semibold text-ink" htmlFor="follow-up-note">
                 Catatan tindak lanjut
                 <textarea
                   id="follow-up-note"
                   rows={4}
                   value={noteDraft}
                   onChange={(event) => setNoteDraft(event.target.value)}
-                  placeholder="Contoh: Sudah menghubungi pasien, menggali hambatan, dan menyepakati langkah berikutnya..."
+                  className="mt-1.5 block w-full rounded-control border border-border-strong bg-surface px-3 py-2.5 font-normal text-ink placeholder:text-ink-muted focus:border-accent" placeholder="Contoh: Sudah menghubungi pasien dan menyepakati langkah berikutnya."
                 />
               </label>
 
-              <div className="task-actions">
-                <button type="button" className="secondary-button" onClick={saveFollowUpNote}>
-                  Catat tindak lanjut
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none border border-border-strong bg-surface text-ink hover:bg-surface-subtle" onClick={saveFollowUpNote}>
+                  Simpan Catatan Tindak Lanjut
                 </button>
                 {selectedTask.status === "selesai" ? (
-                  <button type="button" className="ghost-button" onClick={reopenSelectedTask}>
-                    Buka kembali
+                  <button type="button" className="flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none text-ink-secondary hover:bg-surface-subtle hover:text-ink" onClick={reopenSelectedTask}>
+                    Buka Kembali Tugas
                   </button>
                 ) : (
-                  <button type="button" className="primary-button" onClick={completeSelectedTask}>
-                    Tandai selesai
+                  <button type="button" className="flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none bg-accent text-white hover:bg-accent-hover active:scale-[0.98]" onClick={completeSelectedTask}>
+                    Tandai Tugas Selesai
                   </button>
                 )}
               </div>
 
-              <ol className="timeline" aria-label="Riwayat tindak lanjut">
+              <ol className="space-y-3 border-t border-border-subtle pt-4 text-sm" aria-label="Riwayat tindak lanjut">
                 <li>
-                  <strong>Laporan diterima</strong>
-                  <span>{selectedTask.createdAtLabel}</span>
+                  <strong className="block text-ink">Laporan diterima</strong>
+                  <span className="text-ink-muted">{selectedTask.createdAtLabel}</span>
                 </li>
                 <li>
                   <strong>
