@@ -14,9 +14,21 @@ Dokumen ini mencatat pengujian yang dijalankan untuk MVP demo.
   mengembalikan HTTP 200; konten website serta statistik 1,09 juta dan 85,5%
   ditemukan pada HTML.
 - Pemindaian berkas — tidak ditemukan `.env`, secret, atau sisa konsep lama.
-- Keterbatasan: pemeriksaan visual dan klik interaktif di browser pada lebar
-  360/768/1280 px belum dilakukan di lingkungan build ini, sehingga checklist
-  manual di bawah tetap harus dijalankan sebelum pengumpulan.
+- Pemeriksaan visual dan klik interaktif pada lebar 360/768/1280 px belum
+  dilakukan pada tanggal ini; lihat hasil QA visual 21 Desember 2026 di bawah.
+
+## Hasil QA visual lokal — 21 Desember 2026
+
+- Build produksi dan `npm run test:risk` lulus.
+- Alur contoh **Risiko tinggi** menghasilkan skor 94/100 dan masuk antrean
+  sebagai DEMO-01.
+- Mode diskret menyamarkan istilah pada tampilan pasien.
+- Tidak ada gulir horizontal pada lebar 768 dan 1280 px.
+- Temuan: header pada lebar 360 px membungkus kurang rapi (tombol "Coba demo"
+  turun baris dan menu "Cara kerja" terbelah).
+- Screenshot landing/demo pada 360/768/1280 px, hasil risiko tinggi, dan
+  antrean sudah diambil dari build lokal. Screenshot dan smoke test pada URL
+  live tetap harus diulang setelah deploy, termasuk menyetel `metadataBase`.
 
 ## Pengujian logika risiko
 

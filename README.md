@@ -1,8 +1,8 @@
-# Website Pendampingan Pengobatan TB
+# Tibi — Website Pendampingan Pengobatan TB
 
 **Deteksi risiko. Tindak lanjuti. Catat sampai selesai.**
 
-Website ini adalah website pendampingan pengobatan tuberkulosis (TB) untuk IT
+Tibi adalah website pendampingan pengobatan tuberkulosis (TB) untuk IT
 Competition 2026 cabang Web Development, tema *Empowering Innovation Through
 Technology*, subtema Perkembangan Teknologi Kesehatan.
 
@@ -14,6 +14,14 @@ PMO/petugas yang dapat dicatat sampai selesai (*closed-loop*).
 > **Status demo:** seluruh pasien dan laporan di dalam website adalah data
 > contoh/dummy yang diberi label terbuka. Demo belum terhubung ke SITB,
 > WhatsApp, database produksi, atau fasilitas kesehatan mana pun.
+
+## Tim
+
+**Kontrakan Depan Kos Putri** — Politeknik Negeri Madiun
+
+1. Ardhana Syah Hidayat (244311037)
+2. Riyan Zakaria Zulkarnain (244311058)
+3. Raihan Firdaus Alfaritsi (244311055)
 
 ## Masalah
 
@@ -215,9 +223,12 @@ tersimpan di `localStorage` browser pengguna dan tidak dikirim ke server.
   sebagai negara dengan beban TB peringkat kedua dirujuk Kemenkes ke
   *Global Tuberculosis Report 2024*:
   <https://kemkes.go.id/id/menkes-dan-mendagri-tegaskan-komitmen-percepatan-eliminasi-tuberkulosis-tbc-dengan-dukungan-pemerintah-daerah>
-- Keberhasilan pengobatan **85,5%** dengan target **90%** dirujuk dari
-  *Profil Kesehatan Indonesia 2024*:
+- Keberhasilan pengobatan **85,5%** (seluruh kasus TB) dengan target **90%**
+  dirujuk dari *Profil Kesehatan Indonesia 2024*:
   <https://kemkes.go.id/id/profil-kesehatan-indonesia-2024>
+- Angka tersebut berbeda kohort dengan keberhasilan pengobatan TB sensitif
+  obat **83%** yang dirilis Kemenkes Ditjen P2 pada 9 Mei 2025. Kedua angka
+  tidak boleh dipertukarkan tanpa menyebut kohortnya.
 
 Angka 1,09 juta tidak disebut sebagai data tahun 2025.
 
