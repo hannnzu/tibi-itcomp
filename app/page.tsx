@@ -96,12 +96,12 @@ export default function Home() {
   return (
     <>
       <header className="site-header">
-        <a className="brand" href="#beranda" aria-label="Website Pendampingan Pengobatan TB, kembali ke beranda">
+        <a className="brand" href="#beranda" aria-label="Tibi — Pendampingan Pengobatan TB, kembali ke beranda">
           <span className="brand-mark" aria-hidden="true">
             <span />
           </span>
           <span>
-            <strong>Website Pendampingan Pengobatan TB</strong>
+            <strong>Tibi — Pendampingan Pengobatan TB</strong>
             <small>Deteksi risiko, tindak lanjuti, catat sampai selesai</small>
           </span>
         </a>
@@ -123,7 +123,7 @@ export default function Home() {
             <p className="eyebrow">Teknologi kesehatan untuk pengobatan yang tuntas</p>
             <h1>Jangan tunggu pasien hilang kontak untuk tahu ia sedang kesulitan.</h1>
             <p className="hero-lead">
-              Website ini membantu pasien TB melaporkan dosis, efek samping, dan hambatan
+              Tibi membantu pasien TB melaporkan dosis, efek samping, dan hambatan
               sejak dini. Sinyal risiko diterjemahkan menjadi antrean tindak lanjut
               PMO/petugas yang jelas, terprioritas, dan dapat ditutup secara tercatat.
             </p>
@@ -285,7 +285,7 @@ export default function Home() {
           <div className="safety-box" role="note">
             <strong>Batas keamanan website ini</strong>
             <p>
-              Website ini adalah alat bantu pendampingan dan prioritas tindak lanjut,
+              Tibi adalah alat bantu pendampingan dan prioritas tindak lanjut,
               bukan alat diagnosis, bukan pengganti dokter/apoteker/petugas TB, dan tidak
               memberi instruksi mengubah atau menghentikan dosis. Skor risiko bukan
               prediksi klinis dan belum divalidasi sebagai alat medis. Keluhan berat atau
@@ -343,7 +343,7 @@ export default function Home() {
 
       <footer className="site-footer">
         <div>
-          <strong>Website Pendampingan Pengobatan TB</strong>
+          <strong>Tibi — Pendampingan Pengobatan TB</strong>
           <p>
             Website pendampingan pengobatan TB untuk IT Competition 2026, subtema
             Perkembangan Teknologi Kesehatan.
