@@ -249,9 +249,13 @@ fasilitas kesehatan.
 
 ## Keterbatasan saat ini
 
-- Data hanya tersimpan di browser melalui `localStorage`.
-- Belum ada autentikasi dan pembagian hak akses pasien/PMO/petugas.
-- Belum ada database, notifikasi, atau sinkronisasi antarperangkat.
+- Tanpa konfigurasi Supabase, data hanya tersimpan di browser melalui
+  `localStorage` dan tidak ada sinkronisasi antarperangkat.
+- Integrasi Supabase (autentikasi per peran, database, RLS) sudah disiapkan
+  di kode dan `supabase/schema.sql`, tetapi baru aktif sesudah tim membuat
+  project Supabase sendiri dan mengisi environment variable. Lihat bagian
+  Supabase di bawah.
+- Belum ada notifikasi WhatsApp atau pengingat otomatis.
 - Bobot risiko masih rancangan awal dan memerlukan validasi bersama tenaga
   kesehatan serta data program yang sah.
 - Belum ada integrasi SITB, WhatsApp, peta fasilitas, atau jadwal kontrol
@@ -272,6 +276,55 @@ fasilitas kesehatan.
    terbatas.
 8. Dashboard program agregat yang menjaga privasi pasien.
 
+## Supabase (opsional, setup sekitar 10 menit)
+
+Tanpa langkah ini aplikasi tetap berjalan penuh sebagai demo `localStorage`.
+Sesudah langkah ini, check-in yang dikirim saat pengguna masuk ditulis ke
+database Supabase dan antrean tindak lanjut dibaca dari sana, sehingga
+laporan dari satu perangkat terlihat di perangkat lain. Bila koneksi atau
+hak akses gagal, demo otomatis kembali ke data lokal.
+
+1. Buat project baru di https://supabase.com (New project, region Singapore).
+   Simpan kata sandi database di pengelola kata sandi, bukan di repo.
+2. Buka **SQL Editor > New query**, tempel seluruh isi
+   `supabase/schema.sql`, klik **Run**. Skema ini membuat tabel `profiles`,
+   `patients`, `checkins`, `followup_tasks`, mengaktifkan Row Level
+   Security, dan membuat baris pasien demo `DEMO-01`.
+3. Buka **Authentication > Users > Add user** dan buat tiga akun demo
+   (centang auto-confirm): pasien, PMO, dan petugas. Akun auth tidak
+   di-seed dari SQL karena kata sandi tidak boleh masuk repo.
+4. Buka **Table Editor > profiles**, tambahkan satu baris per akun:
+   `id` diisi UUID akun dari menu Authentication, `role` diisi `pasien`,
+   `pmo`, atau `petugas`, `display_name` diisi nama tampilan.
+5. Hubungkan pasien demo ke akunnya dan tetapkan pendamping, jalankan di
+   SQL Editor dengan UUID akun masing-masing:
+
+   ```sql
+   update public.patients
+   set profile_id = '<uuid-akun-pasien>',
+       assigned_pmo_id = '<uuid-akun-pmo>',
+       assigned_officer_id = '<uuid-akun-petugas>'
+   where patient_code = 'DEMO-01';
+   ```
+
+6. Buka **Project Settings > API**, salin **Project URL** dan
+   **anon public key**. Service role key tidak boleh masuk kode browser
+   atau repo.
+7. Salin `.env.example` menjadi `.env.local`, isi kedua nilai itu, lalu
+   jalankan ulang `npm run dev`. Panel "Akun Demo Supabase" muncul di
+   bagian demo; masuk dengan akun petugas untuk demo juri.
+8. Untuk produksi, isi variabel yang sama di Vercel pada
+   **Project Settings > Environment Variables**, lalu deploy ulang.
+9. Uji RLS dengan dua akun berbeda (checklist di `TESTING.md`): pasien A
+   tidak boleh membaca check-in pasien B, PMO tidak boleh membaca pasien
+   di luar dampingannya. Bila uji gagal dan tidak beres dalam setengah
+   hari, kosongkan environment variable dan kembali ke mode
+   `localStorage` untuk lomba.
+
+Catatan keamanan: kebijakan petugas saat ini membaca semua pasien demi
+demo lomba. Persempit per wilayah tugas sebelum data nyata dipakai, dan
+jangan pernah memasukkan data medis pribadi ke project demo.
+
 ## Deploy
 
 Proyek ini siap di-deploy sebagai aplikasi Next.js standar. Contoh langkah
@@ -281,7 +334,9 @@ umum di Vercel:
 2. Impor repositori ke Vercel.
 3. Gunakan framework preset **Next.js**.
 4. Build command: `npm run build`.
-5. Tidak ada environment variable yang wajib diisi untuk demo saat ini.
+5. Tidak ada environment variable yang wajib diisi untuk demo
+   `localStorage`. Untuk mode Supabase, isi variabel pada bagian Supabase
+   di atas.
 6. Setelah deploy, buka URL live dalam mode incognito dan uji alur check-in
    sampai penyelesaian tugas.
 
