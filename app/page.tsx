@@ -1,4 +1,3 @@
-import DemoClient from "@/components/DemoClient";
 import TibiIcon from "@/components/TibiIcon";
 
 const STATS = [
@@ -45,7 +44,7 @@ const EDUCATION = [
 const NAV = [
   ["#masalah", "Masalah"],
   ["#cara-kerja", "Cara Kerja"],
-  ["#demo", "Demo"],
+  ["/login", "Masuk Demo"],
   ["#edukasi", "Edukasi"],
   ["#sumber", "Sumber"],
 ];
@@ -78,8 +77,8 @@ export default function Home() {
               </a>
             ))}
           </nav>
-          <a href="#demo" className="flex h-12 shrink-0 items-center rounded-control bg-accent px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-hover active:scale-[0.98] motion-reduce:transition-none">
-            Mulai Check-in
+          <a href="/login" className="flex h-12 shrink-0 items-center rounded-control bg-accent px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-hover active:scale-[0.98] motion-reduce:transition-none">
+            Masuk Demo
           </a>
         </div>
       </header>
@@ -95,8 +94,8 @@ export default function Home() {
               Laporan berisiko menjadi antrean tindak lanjut PMO/petugas yang dicatat sampai selesai.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <a href="#demo" className="flex h-12 items-center rounded-control bg-accent px-5 font-semibold text-white transition-colors duration-150 hover:bg-accent-hover active:scale-[0.98] motion-reduce:transition-none">
-                Mulai Check-in
+              <a href="/login" className="flex h-12 items-center rounded-control bg-accent px-5 font-semibold text-white transition-colors duration-150 hover:bg-accent-hover active:scale-[0.98] motion-reduce:transition-none">
+                Pilih Peran Demo
               </a>
               <a href="#cara-kerja" className="flex h-12 items-center rounded-control border border-border-strong bg-surface px-5 font-semibold text-ink transition-colors duration-150 hover:bg-surface-subtle">
                 Lihat Cara Kerja
@@ -193,13 +192,21 @@ export default function Home() {
 
         <section id="demo" className="border-y border-border-subtle bg-surface-subtle">
           <div className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6">
-            <SectionHeading title="Coba alur lengkapnya dalam satu halaman">
-              Pilih contoh risiko tinggi, kirim check-in, lihat faktor penyebabnya, lalu buka antrean
-              PMO/petugas untuk mencatat dan menyelesaikan tindak lanjut. Data tersimpan hanya di browser ini.
+            <SectionHeading title="Masuk demo sesuai peran Anda">
+              Login demo tanpa akun. Pasien mengisi check-in dan melihat hasil risiko,
+              PMO mencatat tindak lanjut, petugas memprioritaskan antrean berdasarkan risiko.
             </SectionHeading>
-            <div className="mt-8">
-              <DemoClient />
+            <div className="mt-8 grid gap-4 md:grid-cols-3">
+              {USERS.map(([title, description]) => (
+                <article key={title} className="rounded-card border border-border-subtle bg-surface p-6">
+                  <h3 className="font-semibold text-ink">{title}</h3>
+                  <p className="mt-2 text-sm text-ink-secondary">{description}</p>
+                </article>
+              ))}
             </div>
+            <a href="/login" className="mt-6 inline-flex h-12 items-center rounded-control bg-accent px-5 font-semibold text-white transition-colors duration-150 hover:bg-accent-hover active:scale-[0.98] motion-reduce:transition-none">
+              Pilih Peran Demo
+            </a>
           </div>
         </section>
 

@@ -15,6 +15,7 @@ import {
   updateTaskRemote,
 } from "@/lib/data/tasks";
 import SupabaseAuth from "@/components/SupabaseAuth";
+import type { DemoRole } from "@/lib/roles";
 import type {
   BarrierId,
   CheckInInput,
@@ -174,7 +175,9 @@ function readInitialDemoState(): InitialDemoState {
   }
 }
 
-export default function TbSupportDemo() {
+export default function TbSupportDemo({ role }: { role?: DemoRole }) {
+  const showCheckIn = !role || role === "pasien";
+  const showQueue = !role || role !== "pasien";
   const [initialState] = useState<InitialDemoState>(readInitialDemoState);
   const [form, setForm] = useState<CheckInInput>(DEFAULT_FORM);
   const [tasks, setTasks] = useState<FollowUpTask[]>(initialState.tasks);
@@ -229,7 +232,7 @@ export default function TbSupportDemo() {
           "Ceritakan kondisi hari ini dengan jujur. Laporan ini membantu pendamping mengetahui bila Anda membutuhkan bantuan.",
         medicine: "obat harian",
         companion: "pendamping",
-        queueTitle: "Antrean tindak lanjut pendamping",
+        queueTitle: role === "pmo" ? "Antrean tindak lanjut PMO" : role === "petugas" ? "Antrean prioritas petugas" : "Antrean tindak lanjut pendamping",
       }
     : {
         title: "Check-in pasien TB",
@@ -237,7 +240,7 @@ export default function TbSupportDemo() {
           "Ceritakan dosis OAT, keluhan, dan hambatan hari ini. Laporan berisiko akan menjadi tugas tindak lanjut PMO/petugas.",
         medicine: "OAT",
         companion: "PMO/petugas",
-        queueTitle: "Antrean tindak lanjut PMO/petugas",
+        queueTitle: role === "pmo" ? "Antrean tindak lanjut PMO" : role === "petugas" ? "Antrean prioritas petugas" : "Antrean tindak lanjut PMO/petugas",
       };
 
   function selectTask(task: FollowUpTask) {
@@ -383,11 +386,18 @@ export default function TbSupportDemo() {
       <SupabaseAuth onSessionChange={refreshRemoteTasks} />
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border-subtle bg-surface p-3" aria-label="Kontrol demo">
         <div className="flex flex-wrap gap-1 text-sm font-medium">
-          <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#checkin-pasien">1. Check-in Pasien</a>
-          <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#hasil-checkin">2. Hasil Risiko</a>
-          <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#antrean-tindak-lanjut">3. Antrean Tindak Lanjut</a>
+          {showCheckIn ? (
+            <>
+              <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#checkin-pasien">1. Check-in Pasien</a>
+              <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#hasil-checkin">2. Hasil Risiko</a>
+            </>
+          ) : null}
+          {showQueue ? (
+            <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#antrean-tindak-lanjut">{showCheckIn ? "3. " : ""}Antrean Tindak Lanjut</a>
+          ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
+          {showCheckIn ? (
           <button
             type="button"
             className={`flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none border border-border-strong bg-surface text-ink hover:bg-surface-subtle ${discreetMode ? "is-active" : ""}`}
@@ -403,6 +413,7 @@ export default function TbSupportDemo() {
           >
             Mode diskret {discreetMode ? "aktif" : "nonaktif"}
           </button>
+          ) : null}
           <button type="button" className="flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none text-ink-secondary hover:bg-surface-subtle hover:text-ink" onClick={resetDemo}>
             Atur Ulang Data Demo
           </button>
@@ -420,6 +431,7 @@ export default function TbSupportDemo() {
         </p>
       ) : null}
 
+      {showCheckIn ? (
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <form
           id="checkin-pasien"
@@ -706,8 +718,8 @@ export default function TbSupportDemo() {
                 </p>
               )}
 
-              <a className="inline-flex min-h-12 items-center text-sm font-semibold text-accent hover:text-accent-hover" href="#antrean-tindak-lanjut">
-                Lihat Antrean Tindak Lanjut
+              <a className="inline-flex min-h-12 items-center text-sm font-semibold text-accent hover:text-accent-hover" href={showQueue ? "#antrean-tindak-lanjut" : "/login"}>
+                {showQueue ? "Lihat Antrean Tindak Lanjut" : "Ganti Peran untuk Melihat Antrean"}
               </a>
             </>
           ) : (
@@ -731,7 +743,9 @@ export default function TbSupportDemo() {
           )}
         </section>
       </div>
+      ) : null}
 
+      {showQueue ? (
       <section id="antrean-tindak-lanjut" className="rounded-panel border border-border-subtle bg-surface p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex gap-3">
@@ -906,6 +920,7 @@ export default function TbSupportDemo() {
           ) : null}
         </div>
       </section>
+      ) : null}
     </div>
   );
 }

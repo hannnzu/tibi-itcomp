@@ -137,11 +137,13 @@ tanpa mengubah data atau fungsi check-in.
 
 1. Buka halaman utama dan jelaskan masalah serta diferensiasi dari pengingat
    biasa.
-2. Masuk ke bagian demo.
+2. Buka `/login`, lalu klik **Masuk sebagai Pasien**. Ini login demo tanpa
+   akun dan tanpa kata sandi, bukan autentikasi.
 3. Klik contoh **Risiko tinggi**.
 4. Kirim check-in.
 5. Tunjukkan skor, faktor penyebab, dan rekomendasi tindak lanjut.
-6. Buka antrean PMO/petugas dan pilih **Pasien Demo / Anda**.
+6. Klik **Ganti Peran**, masuk sebagai **Petugas** (atau **PMO**), lalu pilih
+   **Pasien Demo / Anda** di antrean tindak lanjut.
 7. Isi catatan tindak lanjut.
 8. Tandai tugas selesai dan tunjukkan riwayat closed-loop.
 9. Aktifkan mode diskret untuk menunjukkan perlindungan dari stigma.
@@ -156,8 +158,12 @@ tanpa mengubah data atau fungsi check-in.
 - `localStorage` untuk persistensi data demo
 - Siap di-deploy ke Vercel free tier atau hosting Node.js sejenis
 
-Tidak ada login, database produksi, API berbayar, atau secret yang dibutuhkan
-untuk menjalankan demo ini.
+Halaman `/login` menyediakan login demo tanpa akun untuk peran Pasien
+(`/pasien`), PMO (`/pmo`), dan Petugas (`/petugas`). Login demo ini bukan
+autentikasi dan tidak melindungi data. Keamanan data database tetap diatur
+Row Level Security Supabase saat masuk dengan akun demo Supabase. Tidak ada
+database produksi, API berbayar, atau secret yang dibutuhkan untuk
+menjalankan demo ini.
 
 ## Instalasi dan menjalankan lokal
 
