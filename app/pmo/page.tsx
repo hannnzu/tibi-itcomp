@@ -4,13 +4,13 @@ import RoleHeader from "@/components/RoleHeader";
 
 export const metadata: Metadata = {
   title: "Tibi PMO",
-  description: "Antrean tindak lanjut dan catatan bantuan.",
+  description: "Ringkasan pasien dampingan, tugas, dan catatan bantuan.",
 };
 
 export default function PMOPage() {
   return (
     <>
-      <RoleHeader roleLabel="PMO" description="Antrean tindak lanjut dan catatan bantuan" />
+      <RoleHeader roleLabel="PMO" description="Pasien dampingan Anda dan catatan bantuan" />
       <main className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6">
         <DemoClient role="pmo" />
       </main>

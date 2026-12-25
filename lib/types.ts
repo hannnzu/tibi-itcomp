@@ -56,6 +56,14 @@ export interface RiskResult {
 
 export type TaskStatus = "baru" | "ditindaklanjuti" | "selesai";
 
+export interface TaskEvent {
+  id: string;
+  eventType: "dibuat" | "catatan" | "selesai" | "dibuka-kembali";
+  note: string;
+  actorLabel: string;
+  createdAtLabel: string;
+}
+
 export interface FollowUpTask {
   id: string;
   patientCode: string;
@@ -70,4 +78,5 @@ export interface FollowUpTask {
   followUpNote: string;
   completedAtLabel?: string;
   isDemoPatient?: boolean;
+  history?: TaskEvent[];
 }

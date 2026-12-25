@@ -14,7 +14,8 @@ import {
   saveCheckInRemote,
   updateTaskRemote,
 } from "@/lib/data/tasks";
-import SupabaseAuth from "@/components/SupabaseAuth";
+import { useRouter } from "next/navigation";
+import { getCurrentProfile, isSupabaseConfigured } from "@/lib/data/session";
 import type { DemoRole } from "@/lib/roles";
 import type {
   BarrierId,
@@ -109,6 +110,17 @@ const STATUS_LABELS: Record<TaskStatus, string> = {
 };
 
 type QueueFilter = "semua" | "terbuka" | "selesai";
+type OfficerFilter = "semua" | RiskLevel | "tanda-bahaya";
+
+const DOSE_LABELS: Record<DoseStatus, string> = {
+  sudah: "Sudah diminum",
+  belum: "Belum diminum",
+  terlewat: "Terlewat",
+};
+
+function hasDanger(task: FollowUpTask): boolean {
+  return task.risk.dangerSymptoms.length > 0 || task.risk.triageLevel === "segera";
+}
 
 function sortTasks(tasks: FollowUpTask[]): FollowUpTask[] {
   const levelWeight: Record<RiskLevel, number> = { tinggi: 3, sedang: 2, rendah: 1 };
@@ -178,52 +190,110 @@ function readInitialDemoState(): InitialDemoState {
 export default function TbSupportDemo({ role }: { role?: DemoRole }) {
   const showCheckIn = !role || role === "pasien";
   const showQueue = !role || role !== "pasien";
+  const isPmo = role === "pmo";
+  const isPetugas = role === "petugas";
   const [initialState] = useState<InitialDemoState>(readInitialDemoState);
   const [form, setForm] = useState<CheckInInput>(DEFAULT_FORM);
   const [tasks, setTasks] = useState<FollowUpTask[]>(initialState.tasks);
   const [selectedTaskId, setSelectedTaskId] = useState(initialState.selectedTaskId);
   const [queueFilter, setQueueFilter] = useState<QueueFilter>("semua");
+  const [officerFilter, setOfficerFilter] = useState<OfficerFilter>("semua");
   const [noteDraft, setNoteDraft] = useState("");
   const [lastResult, setLastResult] = useState<RiskResult | null>(
     initialState.lastResult,
   );
   const [discreetMode, setDiscreetMode] = useState(initialState.discreetMode);
   const [feedback, setFeedback] = useState("");
+  const [dataSource, setDataSource] = useState<"database" | "lokal">("lokal");
+  const router = useRouter();
 
   const refreshRemoteTasks = useCallback(() => {
     void loadRemoteTasks().then((remoteTasks) => {
-      if (remoteTasks && remoteTasks.length > 0) {
+      if (remoteTasks) {
+        setDataSource("database");
         setTasks(remoteTasks);
-        setSelectedTaskId(sortTasks(remoteTasks)[0]?.id ?? "");
+        setSelectedTaskId((current) =>
+          remoteTasks.some((task) => task.id === current)
+            ? current
+            : (sortTasks(remoteTasks)[0]?.id ?? ""),
+        );
+        setNoteDraft((current) => current);
+      } else {
+        setDataSource("lokal");
       }
     });
   }, []);
 
+  // Halaman peran wajib masuk dengan akun demo peran yang sama. Bila sesi
+  // kosong atau peran lain, kembali ke login dengan pesan yang jelas.
   useEffect(() => {
-    refreshRemoteTasks();
-  }, [refreshRemoteTasks]);
+    if (!role || !isSupabaseConfigured) {
+      refreshRemoteTasks();
+      return;
+    }
+    void getCurrentProfile().then((profile) => {
+      if (!profile) {
+        router.replace(
+          `/login?pesan=${encodeURIComponent("Masuk dulu dengan akun demo peran ini untuk membuka halamannya.")}`,
+        );
+        return;
+      }
+      if (profile.role !== role) {
+        router.replace(
+          `/login?pesan=${encodeURIComponent(`Anda sedang masuk sebagai ${profile.role}. Keluar dulu atau pilih akun demo peran yang sesuai.`)}`,
+        );
+        return;
+      }
+      refreshRemoteTasks();
+    });
+  }, [role, router, refreshRemoteTasks]);
 
   useEffect(() => {
+    // localStorage hanya cadangan demo luring; sumber utama adalah database.
+    if (dataSource === "database") return;
     window.localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({ tasks, discreetMode, lastResult }),
     );
-  }, [tasks, discreetMode, lastResult]);
+  }, [tasks, discreetMode, lastResult, dataSource]);
 
   const sortedTasks = useMemo(() => sortTasks(tasks), [tasks]);
-  const visibleTasks = sortedTasks.filter((task) => {
-    if (queueFilter === "terbuka") return task.status !== "selesai";
-    if (queueFilter === "selesai") return task.status === "selesai";
+  // PMO hanya menangani pasien dampingannya. Pada data demo, pasien
+  // dampingan adalah DEMO-01 bila sudah ada laporan check-in, selain itu
+  // pasien contoh pertama. Petugas melihat seluruh antrean wilayah.
+  const companionCode = isPmo
+    ? (tasks.find((task) => task.patientCode === "DEMO-01")?.patientCode ??
+      sortedTasks[0]?.patientCode)
+    : undefined;
+  const scopedTasks = isPmo
+    ? sortedTasks.filter((task) => task.patientCode === companionCode)
+    : sortedTasks;
+  const companionLatest = scopedTasks.length
+    ? [...scopedTasks].sort((a, b) => b.createdAt - a.createdAt)[0]
+    : undefined;
+  const visibleTasks = scopedTasks.filter((task) => {
+    if (queueFilter === "terbuka" && task.status === "selesai") return false;
+    if (queueFilter === "selesai" && task.status !== "selesai") return false;
+    if (isPetugas && officerFilter === "tanda-bahaya") return hasDanger(task);
+    if (isPetugas && officerFilter !== "semua") {
+      return task.risk.level === officerFilter;
+    }
     return true;
   });
   const selectedTask =
-    sortedTasks.find((task) => task.id === selectedTaskId) ?? sortedTasks[0];
+    visibleTasks.find((task) => task.id === selectedTaskId) ??
+    visibleTasks[0] ??
+    scopedTasks[0];
 
-  const openCount = tasks.filter((task) => task.status !== "selesai").length;
-  const highCount = tasks.filter(
+  const openCount = scopedTasks.filter((task) => task.status !== "selesai").length;
+  const highCount = scopedTasks.filter(
     (task) => task.status !== "selesai" && task.risk.level === "tinggi",
   ).length;
-  const completedCount = tasks.filter((task) => task.status === "selesai").length;
+  const completedCount = scopedTasks.filter((task) => task.status === "selesai").length;
+  const newCount = tasks.filter((task) => task.status === "baru").length;
+  const dangerCount = tasks.filter(
+    (task) => task.status !== "selesai" && hasDanger(task),
+  ).length;
 
   const terms = discreetMode
     ? {
@@ -232,7 +302,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
           "Ceritakan kondisi hari ini dengan jujur. Laporan ini membantu pendamping mengetahui bila Anda membutuhkan bantuan.",
         medicine: "obat harian",
         companion: "pendamping",
-        queueTitle: role === "pmo" ? "Antrean tindak lanjut PMO" : role === "petugas" ? "Antrean prioritas petugas" : "Antrean tindak lanjut pendamping",
+        queueTitle: role === "pmo" ? "Tugas untuk pasien dampingan Anda" : role === "petugas" ? "Antrean prioritas wilayah" : "Antrean tindak lanjut pendamping",
       }
     : {
         title: "Check-in pasien TB",
@@ -240,7 +310,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
           "Ceritakan dosis OAT, keluhan, dan hambatan hari ini. Laporan berisiko akan menjadi tugas tindak lanjut PMO/petugas.",
         medicine: "OAT",
         companion: "PMO/petugas",
-        queueTitle: role === "pmo" ? "Antrean tindak lanjut PMO" : role === "petugas" ? "Antrean prioritas petugas" : "Antrean tindak lanjut PMO/petugas",
+        queueTitle: role === "pmo" ? "Tugas untuk pasien dampingan Anda" : role === "petugas" ? "Antrean prioritas wilayah" : "Antrean tindak lanjut PMO/petugas",
       };
 
   function selectTask(task: FollowUpTask) {
@@ -304,7 +374,8 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
     setSelectedTaskId("seed-pasien-a");
     setNoteDraft("");
     setQueueFilter("semua");
-    setFeedback("Data demo sudah dikembalikan ke kondisi awal.");
+    setOfficerFilter("semua");
+    setFeedback("Tampilan lokal sudah diatur ulang. Data di database Supabase tidak diubah.");
     window.localStorage.removeItem(STORAGE_KEY);
   }
 
@@ -327,13 +398,18 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
           : task,
       ),
     );
-    void updateTaskRemote({
-      ...selectedTask,
-      followUpNote: note,
-      status:
-        selectedTask.status === "selesai"
-          ? selectedTask.status
-          : "ditindaklanjuti",
+    void updateTaskRemote(
+      {
+        ...selectedTask,
+        followUpNote: note,
+        status:
+          selectedTask.status === "selesai"
+            ? selectedTask.status
+            : "ditindaklanjuti",
+      },
+      "catatan",
+    ).then((saved) => {
+      if (saved) refreshRemoteTasks();
     });
     setFeedback(`Catatan tindak lanjut untuk ${selectedTask.patientCode} tersimpan.`);
   }
@@ -358,10 +434,11 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
           : task,
       ),
     );
-    void updateTaskRemote({
-      ...selectedTask,
-      followUpNote: note,
-      status: "selesai",
+    void updateTaskRemote(
+      { ...selectedTask, followUpNote: note, status: "selesai" },
+      "selesai",
+    ).then((saved) => {
+      if (saved) refreshRemoteTasks();
     });
     setFeedback(
       `Tugas ${selectedTask.patientCode} selesai. Lingkar tindak lanjutnya sudah tertutup dan tercatat.`,
@@ -377,13 +454,17 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
           : task,
       ),
     );
-    void updateTaskRemote({ ...selectedTask, status: "ditindaklanjuti" });
+    void updateTaskRemote(
+      { ...selectedTask, status: "ditindaklanjuti" },
+      "dibuka-kembali",
+    ).then((saved) => {
+      if (saved) refreshRemoteTasks();
+    });
     setFeedback(`Tugas ${selectedTask.patientCode} dibuka kembali untuk ditindaklanjuti.`);
   }
 
   return (
     <div className="space-y-4">
-      <SupabaseAuth onSessionChange={refreshRemoteTasks} />
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border-subtle bg-surface p-3" aria-label="Kontrol demo">
         <div className="flex flex-wrap gap-1 text-sm font-medium">
           {showCheckIn ? (
@@ -393,7 +474,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
             </>
           ) : null}
           {showQueue ? (
-            <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#antrean-tindak-lanjut">{showCheckIn ? "3. " : ""}Antrean Tindak Lanjut</a>
+            <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#antrean-tindak-lanjut">{showCheckIn ? "3. " : ""}{isPmo ? "Pasien Dampingan" : isPetugas ? "Prioritas Wilayah" : "Antrean Tindak Lanjut"}</a>
           ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -415,7 +496,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
           </button>
           ) : null}
           <button type="button" className="flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none text-ink-secondary hover:bg-surface-subtle hover:text-ink" onClick={resetDemo}>
-            Atur Ulang Data Demo
+            Atur Ulang Tampilan Lokal
           </button>
         </div>
       </div>
@@ -424,6 +505,21 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
         <strong>Data contoh:</strong> semua pasien dan laporan pada demo ini adalah data
         dummy untuk keperluan lomba. Jangan masukkan data medis pribadi yang sebenarnya.
       </p>
+
+      {dataSource === "lokal" ? (
+        <p className="rounded-card border border-warning bg-warning-bg px-4 py-3 text-sm text-ink-secondary" role="status">
+          <strong className="text-ink">Data lokal cadangan.</strong> Database
+          belum terhubung atau belum masuk akun demo, jadi yang tampil adalah
+          data contoh di browser ini. Masuk lewat halaman login agar data
+          dibaca dari Supabase.
+        </p>
+      ) : (
+        <p className="rounded-card border border-accent bg-accent-subtle px-4 py-3 text-sm text-ink-secondary" role="status">
+          <strong className="text-ink">Data dari database Supabase.</strong>{" "}
+          Laporan, tugas, dan riwayat tindak lanjut dibaca dan ditulis ke
+          database dengan akses sesuai peran akun demo Anda.
+        </p>
+      )}
 
       {feedback ? (
         <p className="rounded-card border border-accent bg-accent-subtle px-4 py-3 text-sm font-medium text-accent-hover" role="status" aria-live="polite">
@@ -753,26 +849,111 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
             <div>
               <h3 className="text-xl font-semibold text-ink">{terms.queueTitle}</h3>
               <p>
-                Tugas terbuka diurutkan dari risiko tertinggi dan laporan yang lebih dulu
-                masuk. Semua pasien berikut adalah data contoh.
+                {isPmo
+                  ? "Anda hanya melihat laporan pasien yang Anda dampingi. Catat bantuan yang sudah diberikan, lalu tandai tugas selesai. Semua data berikut adalah data contoh."
+                  : isPetugas
+                    ? "Seluruh tugas wilayah terurut dari skor risiko tertinggi dan laporan yang lebih dulu masuk, agar kunjungan dan konseling diprioritaskan ke pasien yang paling membutuhkan. Semua pasien berikut adalah data contoh."
+                    : "Tugas terbuka diurutkan dari risiko tertinggi dan laporan yang lebih dulu masuk. Semua pasien berikut adalah data contoh."}
               </p>
             </div>
           </div>
-          <div className="flex gap-6" aria-label="Ringkasan antrean">
-            <div>
-              <strong className="block text-2xl font-bold tabular-nums text-ink">{openCount}</strong>
-              <span className="text-xs text-ink-muted">tugas terbuka</span>
-            </div>
-            <div>
-              <strong className="block text-2xl font-bold tabular-nums text-ink">{highCount}</strong>
-              <span className="text-xs text-ink-muted">risiko tinggi</span>
-            </div>
-            <div>
-              <strong className="block text-2xl font-bold tabular-nums text-ink">{completedCount}</strong>
-              <span className="text-xs text-ink-muted">selesai tercatat</span>
-            </div>
+          <div className="flex flex-wrap gap-6" aria-label={isPetugas ? "Ringkasan prioritas wilayah" : "Ringkasan antrean"}>
+            {isPetugas ? (
+              <>
+                <div>
+                  <strong className="block text-2xl font-bold tabular-nums text-ink">{newCount}</strong>
+                  <span className="text-xs text-ink-muted">tugas baru</span>
+                </div>
+                <div>
+                  <strong className="block text-2xl font-bold tabular-nums text-ink">{highCount}</strong>
+                  <span className="text-xs text-ink-muted">risiko tinggi terbuka</span>
+                </div>
+                <div>
+                  <strong className="block text-2xl font-bold tabular-nums text-error">{dangerCount}</strong>
+                  <span className="text-xs text-ink-muted">eskalasi tanda bahaya</span>
+                </div>
+                <div>
+                  <strong className="block text-2xl font-bold tabular-nums text-ink">{completedCount}</strong>
+                  <span className="text-xs text-ink-muted">selesai tercatat</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <strong className="block text-2xl font-bold tabular-nums text-ink">{openCount}</strong>
+                  <span className="text-xs text-ink-muted">{isPmo ? "tugas pasien dampingan terbuka" : "tugas terbuka"}</span>
+                </div>
+                <div>
+                  <strong className="block text-2xl font-bold tabular-nums text-ink">{highCount}</strong>
+                  <span className="text-xs text-ink-muted">risiko tinggi</span>
+                </div>
+                <div>
+                  <strong className="block text-2xl font-bold tabular-nums text-ink">{completedCount}</strong>
+                  <span className="text-xs text-ink-muted">selesai tercatat</span>
+                </div>
+              </>
+            )}
           </div>
         </div>
+
+        {isPmo ? (
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            <div className="rounded-card border border-border-subtle bg-surface-subtle p-4" aria-label="Ringkasan pasien dampingan">
+              <h4 className="font-semibold text-ink">Pasien dampingan Anda</h4>
+              {companionLatest ? (
+                <>
+                  <p className="mt-1 text-sm text-ink-secondary">
+                    <strong className="text-ink">{companionLatest.patientCode}</strong>
+                    {" · "}
+                    {companionLatest.patientLabel}
+                    {" · "}
+                    {companionLatest.treatmentLabel}
+                  </p>
+                  <p className="mt-1 text-sm text-ink-secondary">
+                    Status tugas terakhir: {STATUS_LABELS[companionLatest.status]}.
+                  </p>
+                  <h5 className="mt-3 text-sm font-semibold text-ink">
+                    Kepatuhan dari laporan terakhir
+                  </h5>
+                  <ul className="mt-1 space-y-1 text-sm text-ink-secondary">
+                    <li>Dosis hari ini: {DOSE_LABELS[companionLatest.checkIn.doseStatus]}</li>
+                    <li>
+                      Dosis terlewat 7 hari terakhir:{" "}
+                      <span className="tabular-nums">{companionLatest.checkIn.missedDosesLast7Days}</span>
+                    </li>
+                    <li>
+                      Sisa obat:{" "}
+                      <span className="tabular-nums">{companionLatest.checkIn.medicineDaysLeft}</span>{" "}
+                      hari
+                    </li>
+                    <li>
+                      Kontrol berikutnya:{" "}
+                      {companionLatest.checkIn.daysUntilControl < 0
+                        ? `sudah terlewat ${Math.abs(companionLatest.checkIn.daysUntilControl)} hari`
+                        : `${companionLatest.checkIn.daysUntilControl} hari lagi`}
+                    </li>
+                  </ul>
+                </>
+              ) : (
+                <p className="mt-1 text-sm text-ink-secondary">
+                  Belum ada laporan dari pasien dampingan Anda.
+                </p>
+              )}
+            </div>
+            <div className="rounded-card border border-border-subtle p-4" aria-label="Pengingat peran PMO">
+              <h4 className="font-semibold text-ink">Peran Anda sebagai PMO</h4>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-secondary">
+                <li>Ingatkan dan amati pasien minum obat setiap hari.</li>
+                <li>Catat bantuan yang sudah Anda berikan pada tugas di bawah.</li>
+                <li>
+                  Hubungi petugas TB bila muncul keluhan, apalagi tanda bahaya
+                  seperti sesak berat, batuk darah, atau mata dan kulit menguning.
+                </li>
+                <li>Jangan mengubah atau menghentikan dosis tanpa arahan tenaga kesehatan.</li>
+              </ul>
+            </div>
+          </div>
+        ) : null}
 
         <div className="flex flex-wrap gap-2" aria-label="Filter antrean">
           {(
@@ -793,6 +974,31 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
             </button>
           ))}
         </div>
+
+        {isPetugas ? (
+          <div className="flex flex-wrap items-center gap-2" aria-label="Filter risiko dan tanda bahaya">
+            <span className="text-sm font-semibold text-ink">Saring prioritas:</span>
+            {(
+              [
+                ["semua", "Semua risiko"],
+                ["tinggi", "Risiko tinggi"],
+                ["sedang", "Risiko sedang"],
+                ["rendah", "Risiko rendah"],
+                ["tanda-bahaya", "Tanda bahaya"],
+              ] as Array<[OfficerFilter, string]>
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={officerFilter === value}
+                className={`flex min-h-12 items-center rounded-control border px-4 text-sm font-semibold transition-colors duration-150 ${officerFilter === value ? "border-accent bg-accent text-white" : "border-border-strong bg-surface text-ink-secondary hover:bg-surface-subtle"}`}
+                onClick={() => setOfficerFilter(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <div className="space-y-2" aria-label="Daftar tugas tindak lanjut">
@@ -815,13 +1021,24 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                   <span className="mt-0.5 block text-xs text-ink-muted">
                     {task.treatmentLabel} · {task.createdAtLabel}
                   </span>
-                  <span className={`mt-2 inline-block rounded-full px-2.5 py-1 text-xs font-semibold status-${task.status}`}>
-                    {STATUS_LABELS[task.status]}
+                  <span className="mt-2 flex flex-wrap gap-2">
+                    <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold status-${task.status}`}>
+                      {STATUS_LABELS[task.status]}
+                    </span>
+                    {hasDanger(task) ? (
+                      <span className="inline-block rounded-full border border-error bg-error-bg px-2.5 py-1 text-xs font-semibold text-error">
+                        {isPetugas ? "Eskalasi tanda bahaya" : "Tanda bahaya, hubungi petugas"}
+                      </span>
+                    ) : null}
                   </span>
                 </button>
               ))
             ) : (
-              <p className="rounded-card bg-surface-subtle p-4 text-sm text-ink-secondary">Tidak ada tugas pada filter ini.</p>
+              <p className="rounded-card bg-surface-subtle p-4 text-sm text-ink-secondary">
+                {isPmo
+                  ? "Tidak ada tugas pasien dampingan pada filter ini."
+                  : "Tidak ada tugas pada filter ini."}
+              </p>
             )}
           </div>
 
@@ -840,8 +1057,30 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                 </span>
               </div>
 
+              {hasDanger(selectedTask) ? (
+                <div className="rounded-card border border-error bg-error-bg p-4 text-sm text-ink" role="alert">
+                  <strong>
+                    {isPetugas
+                      ? "Eskalasi tanda bahaya, nilai segera."
+                      : "Tanda bahaya, segera hubungi petugas TB atau fasilitas kesehatan."}
+                  </strong>
+                  {selectedTask.risk.dangerSymptoms.length > 0 ? (
+                    <p className="mt-1">
+                      Keluhan yang dilaporkan:{" "}
+                      {selectedTask.risk.dangerSymptoms
+                        .map((symptom) => SYMPTOM_LABELS[symptom])
+                        .join(", ")}
+                      .
+                    </p>
+                  ) : null}
+                  <p className="mt-1">{selectedTask.risk.recommendedAction}</p>
+                </div>
+              ) : null}
+
               <div className="space-y-2 text-sm text-ink-secondary">
-                <h5 className="font-semibold text-ink">Ringkasan laporan</h5>
+                <h5 className="font-semibold text-ink">
+                  {isPmo ? "Laporan pasien dampingan" : isPetugas ? "Detail laporan pasien" : "Ringkasan laporan"}
+                </h5>
                 <p>{selectedTask.summary}</p>
               </div>
 
@@ -863,19 +1102,23 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
               </div>
 
               <label className="block text-sm font-semibold text-ink" htmlFor="follow-up-note">
-                Catatan tindak lanjut
+                {isPmo ? "Catatan bantuan Anda" : "Catatan tindak lanjut"}
                 <textarea
                   id="follow-up-note"
                   rows={4}
                   value={noteDraft}
                   onChange={(event) => setNoteDraft(event.target.value)}
-                  className="mt-1.5 block w-full rounded-control border border-border-strong bg-surface px-3 py-2.5 font-normal text-ink placeholder:text-ink-muted focus:border-accent" placeholder="Contoh: Sudah menghubungi pasien dan menyepakati langkah berikutnya."
+                  className="mt-1.5 block w-full rounded-control border border-border-strong bg-surface px-3 py-2.5 font-normal text-ink placeholder:text-ink-muted focus:border-accent" placeholder={
+                    isPmo
+                      ? "Contoh: Sudah mengingatkan dosis pagi dan pasien mengonfirmasi sudah minum obat."
+                      : "Contoh: Sudah menghubungi pasien dan menyepakati langkah berikutnya."
+                  }
                 />
               </label>
 
               <div className="flex flex-wrap gap-2">
                 <button type="button" className="flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none border border-border-strong bg-surface text-ink hover:bg-surface-subtle" onClick={saveFollowUpNote}>
-                  Simpan Catatan Tindak Lanjut
+                  {isPmo ? "Simpan Catatan Bantuan" : "Simpan Catatan Tindak Lanjut"}
                 </button>
                 {selectedTask.status === "selesai" ? (
                   <button type="button" className="flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none text-ink-secondary hover:bg-surface-subtle hover:text-ink" onClick={reopenSelectedTask}>
@@ -883,38 +1126,63 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                   </button>
                 ) : (
                   <button type="button" className="flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none bg-accent text-white hover:bg-accent-hover active:scale-[0.98]" onClick={completeSelectedTask}>
-                    Tandai Tugas Selesai
+                    {isPmo ? "Tandai Bantuan Selesai" : "Tandai Tugas Selesai"}
                   </button>
                 )}
               </div>
 
               <ol className="space-y-3 border-t border-border-subtle pt-4 text-sm" aria-label="Riwayat tindak lanjut">
-                <li>
-                  <strong className="block text-ink">Laporan diterima</strong>
-                  <span className="text-ink-muted">{selectedTask.createdAtLabel}</span>
-                </li>
-                <li>
-                  <strong>
-                    {selectedTask.followUpNote
-                      ? "Tindak lanjut dicatat"
-                      : "Menunggu tindak lanjut"}
-                  </strong>
-                  <span>
-                    {selectedTask.followUpNote || "Belum ada catatan dari pendamping/petugas."}
-                  </span>
-                </li>
-                <li>
-                  <strong>
-                    {selectedTask.status === "selesai"
-                      ? "Lingkar tindak lanjut tertutup"
-                      : "Belum selesai"}
-                  </strong>
-                  <span>
-                    {selectedTask.completedAtLabel
-                      ? `Selesai ${selectedTask.completedAtLabel.toLowerCase()}`
-                      : "Tugas tetap terbuka sampai tindakan dicatat dan ditandai selesai."}
-                  </span>
-                </li>
+                {selectedTask.history && selectedTask.history.length > 0 ? (
+                  selectedTask.history.map((event) => (
+                    <li key={event.id}>
+                      <strong className="block text-ink">
+                        {event.eventType === "dibuat"
+                          ? "Laporan diterima"
+                          : event.eventType === "catatan"
+                            ? "Tindak lanjut dicatat"
+                            : event.eventType === "selesai"
+                              ? "Lingkar tindak lanjut tertutup"
+                              : "Tugas dibuka kembali"}
+                      </strong>
+                      <span className="block text-ink-secondary">{event.note}</span>
+                      <span className="text-ink-muted">
+                        {event.actorLabel} · {event.createdAtLabel}
+                      </span>
+                    </li>
+                  ))
+                ) : (
+                  <>
+                    <li>
+                      <strong className="block text-ink">Laporan diterima</strong>
+                      <span className="text-ink-muted">{selectedTask.createdAtLabel}</span>
+                    </li>
+                    <li>
+                      <strong>
+                        {selectedTask.followUpNote
+                          ? "Tindak lanjut dicatat"
+                          : "Menunggu tindak lanjut"}
+                      </strong>
+                      <span className="block text-ink-secondary">
+                        {selectedTask.followUpNote ||
+                          (isPmo
+                            ? "Belum ada catatan bantuan dari Anda."
+                            : "Belum ada catatan dari pendamping/petugas.")}
+                      </span>
+                    </li>
+                    <li>
+                      <strong>
+                        {selectedTask.status === "selesai"
+                          ? "Lingkar tindak lanjut tertutup"
+                          : "Belum selesai"}
+                      </strong>
+                      <span className="block text-ink-secondary">
+                        {selectedTask.completedAtLabel
+                          ? `Selesai ${selectedTask.completedAtLabel.toLowerCase()}`
+                          : "Tugas tetap terbuka sampai tindakan dicatat dan ditandai selesai."}
+                      </span>
+                    </li>
+                  </>
+                )}
               </ol>
             </article>
           ) : null}

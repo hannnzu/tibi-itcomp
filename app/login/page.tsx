@@ -5,7 +5,7 @@ import TibiIcon from "@/components/TibiIcon";
 
 export const metadata: Metadata = {
   title: "Masuk Demo Tibi",
-  description: "Pilih peran Pasien, PMO, atau Petugas untuk mencoba demo Tibi tanpa akun.",
+  description: "Pilih peran Pasien, PMO, atau Petugas dan masuk dengan akun demo Tibi.",
 };
 
 export default function LoginPage() {
@@ -34,8 +34,9 @@ export default function LoginPage() {
             Pilih peran untuk masuk demo
           </h1>
           <p className="mt-3 text-base text-ink-secondary">
-            Setiap peran diarahkan ke halamannya sendiri. Pasien mengisi check-in, PMO
-            dan petugas menindaklanjuti antrean berdasarkan prioritas risiko.
+            Setiap peran masuk dengan akun demonya sendiri lalu diarahkan ke
+            halamannya. Pasien mengisi check-in, PMO dan petugas menindaklanjuti
+            antrean berdasarkan prioritas risiko.
           </p>
         </div>
         <div className="mt-8">

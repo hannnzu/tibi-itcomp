@@ -1,37 +1,89 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import SupabaseAuth from "@/components/SupabaseAuth";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import {
+  getCurrentProfile,
+  isSupabaseConfigured,
+  signInDemoAccount,
+  signOutDemoAccount,
+  type CurrentProfile,
+} from "@/lib/data/session";
 import { ROLES, ROLE_STORAGE_KEY, type DemoRole } from "@/lib/roles";
 
-export default function LoginClient() {
+function LoginCards() {
   const router = useRouter();
-  const [savedRole] = useState<DemoRole | null>(() => {
-    if (typeof window === "undefined") return null;
-    const saved = window.localStorage.getItem(ROLE_STORAGE_KEY);
-    return saved === "pasien" || saved === "pmo" || saved === "petugas"
-      ? saved
-      : null;
-  });
+  const searchParams = useSearchParams();
+  const [profile, setProfile] = useState<CurrentProfile | null>(null);
+  const [busyRole, setBusyRole] = useState<DemoRole | null>(null);
+  const [message, setMessage] = useState(searchParams.get("pesan") ?? "");
 
-  function enterAs(role: DemoRole, href: string) {
+  useEffect(() => {
+    void getCurrentProfile().then(setProfile);
+  }, []);
+
+  async function enterAs(role: DemoRole, href: string) {
+    setMessage("");
+    if (!isSupabaseConfigured) {
+      // Tanpa env Supabase, demo berjalan dengan data lokal cadangan.
+      window.localStorage.setItem(ROLE_STORAGE_KEY, role);
+      router.push(href);
+      return;
+    }
+    setBusyRole(role);
+    const result = await signInDemoAccount(role);
+    setBusyRole(null);
+    if (!result.ok) {
+      setMessage(result.message);
+      return;
+    }
     window.localStorage.setItem(ROLE_STORAGE_KEY, role);
     window.sessionStorage.setItem(ROLE_STORAGE_KEY, role);
     router.push(href);
   }
 
-  const saved = ROLES.find((role) => role.id === savedRole);
+  async function signOut() {
+    await signOutDemoAccount();
+    setProfile(null);
+    setMessage("Sudah keluar dari akun demo. Pilih peran untuk masuk lagi.");
+  }
+
+  const activeRole = ROLES.find((role) => role.id === profile?.role);
 
   return (
     <div className="space-y-4">
-      {saved ? (
-        <p className="rounded-card border border-accent bg-accent-subtle px-4 py-3 text-sm text-ink-secondary">
-          Peran terakhir yang dipilih adalah <strong className="text-ink">{saved.label}</strong>.{" "}
-          <Link href={saved.href} className="font-semibold text-accent hover:text-accent-hover">
-            Lanjutkan sebagai {saved.label}
-          </Link>
+      {profile && activeRole ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-card border border-accent bg-accent-subtle px-4 py-3">
+          <p className="text-sm text-ink-secondary">
+            Sedang masuk sebagai{" "}
+            <strong className="text-ink">
+              {profile.displayName} ({profile.email})
+            </strong>
+            .
+          </p>
+          <button
+            type="button"
+            onClick={() => router.push(activeRole.href)}
+            className="flex min-h-12 items-center rounded-control bg-accent px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-hover motion-reduce:transition-none"
+          >
+            Lanjutkan sebagai {activeRole.label}
+          </button>
+          <button
+            type="button"
+            onClick={signOut}
+            className="flex min-h-12 items-center rounded-control border border-border-strong bg-surface px-4 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-surface-subtle motion-reduce:transition-none"
+          >
+            Keluar dari Akun Demo
+          </button>
+        </div>
+      ) : null}
+
+      {message ? (
+        <p
+          className="rounded-card border border-warning bg-warning-bg px-4 py-3 text-sm font-medium text-ink-secondary"
+          role="status"
+        >
+          {message}
         </p>
       ) : null}
 
@@ -42,26 +94,53 @@ export default function LoginClient() {
             className="flex flex-col rounded-panel border border-border-subtle bg-surface p-6"
           >
             <h2 className="text-xl font-bold text-ink">{role.label}</h2>
-            <p className="mt-2 flex-1 text-sm text-ink-secondary">{role.description}</p>
+            <p className="mt-2 text-sm text-ink-secondary">{role.description}</p>
+            <div className="mt-4 flex-1 rounded-card bg-surface-subtle p-3 text-sm">
+              <p className="font-semibold text-ink">Login dengan Akun Demo ini</p>
+              <dl className="mt-2 space-y-1 text-ink-secondary">
+                <div>
+                  <dt className="inline font-medium text-ink">Email: </dt>
+                  <dd className="inline break-all">{role.demoEmail}</dd>
+                </div>
+                <div>
+                  <dt className="inline font-medium text-ink">Kata sandi: </dt>
+                  <dd className="inline">{role.demoPassword}</dd>
+                </div>
+              </dl>
+            </div>
             <button
               type="button"
+              disabled={busyRole !== null}
               onClick={() => enterAs(role.id, role.href)}
-              className="mt-5 flex min-h-12 w-full items-center justify-center rounded-control bg-accent px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-hover active:scale-[0.98] motion-reduce:transition-none"
+              className="mt-5 flex min-h-12 w-full items-center justify-center rounded-control bg-accent px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-hover active:scale-[0.98] motion-reduce:transition-none disabled:opacity-50"
             >
-              {role.buttonLabel}
+              {busyRole === role.id ? "Memeriksa Akun Demo" : role.buttonLabel}
             </button>
           </article>
         ))}
       </div>
 
       <p className="rounded-card border border-warning bg-warning-bg px-4 py-3 text-sm text-ink-secondary">
-        <strong className="text-ink">Login demo tanpa akun.</strong> Satu klik langsung
-        masuk tanpa kata sandi untuk keperluan demonstrasi. Ini bukan autentikasi dan
-        tidak melindungi data. Keamanan data database tetap diatur Row Level Security
-        Supabase saat masuk dengan akun demo di bawah.
+        <strong className="text-ink">Akun demo publik.</strong> Email dan kata
+        sandi di atas memang ditampilkan untuk keperluan demonstrasi juri dan
+        hanya boleh menyentuh data contoh. Data dibaca dan ditulis ke database
+        Supabase, dan akses tiap peran dibatasi Row Level Security. Jangan
+        pernah memakai akun demo ini untuk data pasien nyata.
       </p>
-
-      <SupabaseAuth onSessionChange={() => undefined} />
     </div>
+  );
+}
+
+export default function LoginClient() {
+  return (
+    <Suspense
+      fallback={
+        <p className="rounded-panel border border-border-subtle bg-surface p-6 text-sm text-ink-secondary">
+          Memuat pilihan peran demo...
+        </p>
+      }
+    >
+      <LoginCards />
+    </Suspense>
   );
 }

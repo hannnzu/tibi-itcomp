@@ -12,8 +12,9 @@ berobat yang transparan, lalu diubah menjadi antrean tindak lanjut
 PMO/petugas yang dapat dicatat sampai selesai (*closed-loop*).
 
 > **Status demo:** seluruh pasien dan laporan di dalam website adalah data
-> contoh/dummy yang diberi label terbuka. Demo belum terhubung ke SITB,
-> WhatsApp, database produksi, atau fasilitas kesehatan mana pun.
+> contoh/dummy yang diberi label terbuka dan tersimpan di database demo
+> Supabase. Demo belum terhubung ke SITB, WhatsApp, atau fasilitas
+> kesehatan mana pun.
 
 ## Tim
 
@@ -113,19 +114,33 @@ belum divalidasi sebagai alat medis.
   untuk segera menghubungi petugas/fasilitas kesehatan.
 - Website tidak memberi instruksi mengubah atau menghentikan dosis.
 
-### Antrean PMO/petugas
+### Halaman PMO dan petugas
 
-- Berisi beberapa pasien contoh dengan tingkat risiko berbeda.
-- Tugas terbuka diurutkan berdasarkan level risiko, skor, dan waktu laporan.
-- Filter semua, perlu tindak lanjut, dan selesai.
-- Detail laporan, alasan prioritas, dan rekomendasi tindakan.
-- PMO/petugas dapat mencatat tindak lanjut.
-- Tugas dapat ditandai selesai atau dibuka kembali.
-- Riwayat laporan → catatan tindakan → penyelesaian ditampilkan sebagai
-  lingkar tindak lanjut.
+Kedua halaman memakai logika antrean yang sama, tetapi cakupan dan
+fungsinya dibedakan sesuai peran:
+
+- **PMO (`/pmo`)** hanya melihat pasien dampingannya: ringkasan pasien
+  dampingan (kode, label, fase pengobatan, status tugas terakhir),
+  kepatuhan dari laporan terakhir, pengingat peran PMO, lalu tugas pasien
+  dampingan saja. PMO mencatat bantuan yang diberikan dan menandai
+  bantuan selesai. Bila ada tanda bahaya, halaman mengarahkan PMO segera
+  menghubungi petugas TB atau fasilitas kesehatan.
+- **Petugas (`/petugas`)** melihat prioritas seluruh wilayah: ringkasan
+  tugas baru, risiko tinggi terbuka, eskalasi tanda bahaya, dan tugas
+  selesai. Antrean terurut skor risiko dan dapat disaring berdasarkan
+  status, level risiko, dan tanda bahaya. Tugas bertanda bahaya diberi
+  penanda eskalasi yang jelas, lengkap dengan detail laporan, alasan
+  prioritas, rekomendasi tindakan, dan riwayat closed-loop.
+- Keduanya dapat mencatat tindak lanjut, menandai tugas selesai atau
+  membukanya kembali, dan riwayat laporan, catatan tindakan, serta
+  penyelesaian ditampilkan sebagai lingkar tindak lanjut.
 - Check-in baru yang berisiko masuk atau memperbarui antrean.
-- Status dan catatan persisten di `localStorage` browser.
-- Tombol reset mengembalikan data demo ke kondisi awal.
+- Seluruh data (pasien contoh, check-in, tugas, riwayat tindak lanjut)
+  dibaca dan ditulis ke database Supabase saat masuk dengan akun demo.
+  `localStorage` hanya cadangan bila database tidak terhubung, dengan
+  penanda yang jelas di layar.
+- Tombol atur ulang hanya mengatur ulang tampilan lokal; data database
+  tidak diubah. Seed awal dapat dijalankan ulang dari `supabase/schema.sql`.
 
 ### Mode diskret
 
@@ -137,17 +152,21 @@ tanpa mengubah data atau fungsi check-in.
 
 1. Buka halaman utama dan jelaskan masalah serta diferensiasi dari pengingat
    biasa.
-2. Buka `/login`, lalu klik **Masuk sebagai Pasien**. Ini login demo tanpa
-   akun dan tanpa kata sandi, bukan autentikasi.
+2. Buka `/login`. Setiap kartu peran menampilkan email dan kata sandi akun
+   demonya ("Login dengan Akun Demo ini"). Klik **Masuk sebagai Pasien**
+   untuk masuk sungguhan memakai akun demo pasien.
 3. Klik contoh **Risiko tinggi**.
 4. Kirim check-in.
 5. Tunjukkan skor, faktor penyebab, dan rekomendasi tindak lanjut.
-6. Klik **Ganti Peran**, masuk sebagai **Petugas** (atau **PMO**), lalu pilih
-   **Pasien Demo / Anda** di antrean tindak lanjut.
-7. Isi catatan tindak lanjut.
-8. Tandai tugas selesai dan tunjukkan riwayat closed-loop.
+6. Klik **Ganti Peran**, masuk sebagai **Petugas**, lalu saring antrean
+   wilayah berdasarkan risiko atau tanda bahaya dan pilih **Pasien Demo /
+   Anda**.
+7. Isi catatan tindak lanjut, lalu tandai tugas selesai dan tunjukkan
+   riwayat closed-loop.
+8. Klik **Ganti Peran**, masuk sebagai **PMO**, dan tunjukkan ringkasan
+   pasien dampingan serta catatan bantuan.
 9. Aktifkan mode diskret untuk menunjukkan perlindungan dari stigma.
-10. Reset data demo bila ingin mengulang presentasi.
+10. Keluar akun dari header peran bila ingin berganti peran atau mengulang presentasi.
 
 ## Teknologi
 
@@ -158,12 +177,13 @@ tanpa mengubah data atau fungsi check-in.
 - `localStorage` untuk persistensi data demo
 - Siap di-deploy ke Vercel free tier atau hosting Node.js sejenis
 
-Halaman `/login` menyediakan login demo tanpa akun untuk peran Pasien
-(`/pasien`), PMO (`/pmo`), dan Petugas (`/petugas`). Login demo ini bukan
-autentikasi dan tidak melindungi data. Keamanan data database tetap diatur
-Row Level Security Supabase saat masuk dengan akun demo Supabase. Tidak ada
-database produksi, API berbayar, atau secret yang dibutuhkan untuk
-menjalankan demo ini.
+Halaman `/login` menampilkan akun demo tiap peran beserta kata sandinya
+secara terbuka untuk juri: `pasien@tibi.demo`, `pmo@tibi.demo`, dan
+`petugas@tibi.demo`. Tombol masuk melakukan login sungguhan ke Supabase,
+lalu halaman peran (`/pasien`, `/pmo`, `/petugas`) memeriksa peran profil
+dan menolak sesi peran lain. Akun demo publik ini hanya boleh menyentuh
+data contoh; akses tiap peran dibatasi Row Level Security. Publishable
+key tetap hanya dari environment variable, tidak ada secret lain di repo.
 
 ## Instalasi dan menjalankan lokal
 
@@ -282,43 +302,38 @@ fasilitas kesehatan.
    terbatas.
 8. Dashboard program agregat yang menjaga privasi pasien.
 
-## Supabase (opsional, setup sekitar 10 menit)
+## Supabase (sumber data utama, setup sekitar 10 menit)
 
-Tanpa langkah ini aplikasi tetap berjalan penuh sebagai demo `localStorage`.
-Sesudah langkah ini, check-in yang dikirim saat pengguna masuk ditulis ke
-database Supabase dan antrean tindak lanjut dibaca dari sana, sehingga
-laporan dari satu perangkat terlihat di perangkat lain. Bila koneksi atau
-hak akses gagal, demo otomatis kembali ke data lokal.
+Database Supabase adalah sumber data utama demo: pasien contoh, check-in,
+tugas tindak lanjut, dan riwayat closed-loop (`followup_events`) semuanya
+di sana. Tanpa konfigurasi ini aplikasi tetap berjalan sebagai demo data
+lokal cadangan dengan penanda di layar. Bila koneksi atau hak akses gagal,
+demo otomatis kembali ke data lokal cadangan.
 
 1. Buat project baru di https://supabase.com (New project, region Singapore).
    Simpan kata sandi database di pengelola kata sandi, bukan di repo.
 2. Buka **SQL Editor > New query**, tempel seluruh isi
    `supabase/schema.sql`, klik **Run**. Skema ini membuat tabel `profiles`,
-   `patients`, `checkins`, `followup_tasks`, mengaktifkan Row Level
-   Security, dan membuat baris pasien demo `DEMO-01`.
+   `patients`, `checkins`, `followup_tasks`, `followup_events`,
+   mengaktifkan Row Level Security, dan men-seed lima pasien demo
+   (`DEMO-01` sampai `DEMO-05`) beserta check-in, tugas, dan riwayat awal.
+   Berkas aman dijalankan ulang.
 3. Buka **Authentication > Users > Add user** dan buat tiga akun demo
    (centang auto-confirm): pasien, PMO, dan petugas. Akun auth tidak
    di-seed dari SQL karena kata sandi tidak boleh masuk repo.
 4. Buka **Table Editor > profiles**, tambahkan satu baris per akun:
    `id` diisi UUID akun dari menu Authentication, `role` diisi `pasien`,
    `pmo`, atau `petugas`, `display_name` diisi nama tampilan.
-5. Hubungkan pasien demo ke akunnya dan tetapkan pendamping, jalankan di
-   SQL Editor dengan UUID akun masing-masing:
-
-   ```sql
-   update public.patients
-   set profile_id = '<uuid-akun-pasien>',
-       assigned_pmo_id = '<uuid-akun-pmo>',
-       assigned_officer_id = '<uuid-akun-petugas>'
-   where patient_code = 'DEMO-01';
-   ```
+5. Jalankan ulang `supabase/schema.sql` sekali lagi sesudah akun demo dan
+   profilnya dibuat, agar seed menghubungkan `DEMO-01` ke akun pasien dan
+   menetapkan PMO serta petugas pendamping untuk kelima pasien demo.
 
 6. Buka **Project Settings > API**, salin **Project URL** dan
    **anon public key**. Service role key tidak boleh masuk kode browser
    atau repo.
 7. Salin `.env.example` menjadi `.env.local`, isi kedua nilai itu, lalu
-   jalankan ulang `npm run dev`. Panel "Akun Demo Supabase" muncul di
-   bagian demo; masuk dengan akun petugas untuk demo juri.
+   jalankan ulang `npm run dev`. Buka `/login` dan masuk memakai akun demo
+   peran yang ingin didemokan.
 8. Untuk produksi, isi variabel yang sama di Vercel pada
    **Project Settings > Environment Variables**, lalu deploy ulang.
 9. Uji RLS dengan dua akun berbeda (checklist di `TESTING.md`): pasien A
@@ -327,9 +342,11 @@ hak akses gagal, demo otomatis kembali ke data lokal.
    hari, kosongkan environment variable dan kembali ke mode
    `localStorage` untuk lomba.
 
-Catatan keamanan: kebijakan petugas saat ini membaca semua pasien demi
-demo lomba. Persempit per wilayah tugas sebelum data nyata dipakai, dan
-jangan pernah memasukkan data medis pribadi ke project demo.
+Catatan keamanan: akun demo dan kata sandinya ditampilkan terbuka di
+halaman login untuk juri, jadi project ini hanya boleh berisi data contoh.
+Kebijakan petugas saat ini membaca semua pasien demi demo lomba. Persempit
+per wilayah tugas sebelum data nyata dipakai, ganti seluruh kata sandi,
+dan jangan pernah memasukkan data medis pribadi ke project demo.
 
 ## Deploy
 

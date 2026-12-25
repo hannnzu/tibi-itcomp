@@ -6,20 +6,21 @@ import type {
   RiskFactor,
   RiskLevel,
   SymptomId,
+  TaskEvent,
   TaskStatus,
   TriageLevel,
 } from "@/lib/types";
 
 /**
- * Lapisan data tipis untuk antrean tindak lanjut.
+ * Lapisan data untuk antrean tindak lanjut. Database Supabase adalah
+ * sumber data utama: pasien, check-in, tugas, dan riwayat event dibaca
+ * dan ditulis di sana saat masuk dengan akun demo.
  *
- * Aturan mainnya sederhana dan aman untuk tenggat lomba:
- * - Supabase belum terkonfigurasi atau pengguna belum masuk: semua fungsi
- *   mengembalikan null/false dan komponen tetap memakai localStorage.
- * - Supabase terkonfigurasi dan ada sesi masuk: check-in ditulis ke tabel
- *   checkins + followup_tasks, antrean dibaca dari database.
- * - Error jaringan/RLS tidak pernah menggagalkan demo; pemanggil jatuh
- *   kembali ke data lokal.
+ * - Supabase belum terkonfigurasi, belum masuk, atau query gagal: fungsi
+ *   mengembalikan null/false dan komponen memakai data lokal cadangan
+ *   dengan penanda yang jujur di UI.
+ * - Catatan dan perubahan status juga menulis baris followup_events agar
+ *   riwayat closed-loop permanen.
  *
  * Skor risiko tetap dihitung lib/risk.ts. Berkas ini hanya menyimpan hasil.
  */
@@ -151,6 +152,38 @@ export async function loadRemoteTasks(): Promise<FollowUpTask[] | null> {
   const tasks = (data as unknown as FollowUpTaskRow[])
     .map(rowToTask)
     .filter((task): task is FollowUpTask => task !== null);
+
+  // Riwayat closed-loop dari followup_events. Bila tabel belum dibuat
+  // (schema.sql belum dijalankan ulang), antrean tetap tampil tanpa riwayat.
+  const { data: eventData } = await supabase
+    .from("followup_events")
+    .select("id, task_id, event_type, note, created_at, profiles (display_name, role)")
+    .order("created_at", { ascending: true })
+    .limit(500);
+  if (eventData) {
+    const byTask = new Map<string, TaskEvent[]>();
+    for (const row of eventData as unknown as Array<{
+      id: string;
+      task_id: string;
+      event_type: TaskEvent["eventType"];
+      note: string;
+      created_at: string;
+      profiles: { display_name: string; role: string } | null;
+    }>) {
+      const list = byTask.get(row.task_id) ?? [];
+      list.push({
+        id: row.id,
+        eventType: row.event_type,
+        note: row.note,
+        actorLabel: row.profiles
+          ? `${row.profiles.display_name} (${row.profiles.role})`
+          : "Sistem demo",
+        createdAtLabel: formatLabel(row.created_at),
+      });
+      byTask.set(row.task_id, list);
+    }
+    for (const task of tasks) task.history = byTask.get(task.id) ?? [];
+  }
   return tasks;
 }
 
@@ -201,23 +234,53 @@ export async function saveCheckInRemote(
     .single<{ id: string }>();
   if (checkinError || !checkin) return false;
 
-  const { error: taskError } = await supabase.from("followup_tasks").insert({
-    patient_id: patient.id,
-    checkin_id: checkin.id,
-    status: task.status,
-    followup_note: task.followUpNote,
-    completed_at:
-      task.status === "selesai" ? new Date().toISOString() : null,
-  });
-  return !taskError;
+  const { data: createdTask, error: taskError } = await supabase
+    .from("followup_tasks")
+    .insert({
+      patient_id: patient.id,
+      checkin_id: checkin.id,
+      status: task.status,
+      followup_note: task.followUpNote,
+      completed_at:
+        task.status === "selesai" ? new Date().toISOString() : null,
+    })
+    .select("id")
+    .single<{ id: string }>();
+  if (taskError || !createdTask) return false;
+  await insertEventRemote(
+    createdTask.id,
+    "dibuat",
+    "Tugas dibuat dari laporan check-in pasien.",
+  );
+  return true;
 }
 
 /**
  * Perbarui status dan catatan tugas yang berasal dari database (id UUID).
  * Tugas seed lokal dilewati diam-diam.
  */
+async function insertEventRemote(
+  taskId: string,
+  eventType: TaskEvent["eventType"],
+  note: string,
+): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return;
+  const { data: sessionData } = await supabase.auth.getSession();
+  const userId = sessionData.session?.user.id;
+  if (!userId) return;
+  // Kegagalan menulis riwayat tidak menggagalkan tindakan utama.
+  await supabase.from("followup_events").insert({
+    task_id: taskId,
+    actor_id: userId,
+    event_type: eventType,
+    note,
+  });
+}
+
 export async function updateTaskRemote(
   task: FollowUpTask,
+  eventType: TaskEvent["eventType"] = "catatan",
 ): Promise<boolean> {
   if (!UUID_PATTERN.test(task.id)) return false;
   const supabase = getSupabaseClient();
@@ -236,5 +299,7 @@ export async function updateTaskRemote(
       updated_at: new Date().toISOString(),
     })
     .eq("id", task.id);
-  return !error;
+  if (error) return false;
+  await insertEventRemote(task.id, eventType, task.followUpNote);
+  return true;
 }

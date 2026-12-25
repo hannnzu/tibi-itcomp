@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SignOutButton from "@/components/SignOutButton";
 import TibiIcon from "@/components/TibiIcon";
 
 export default function RoleHeader({
@@ -33,6 +34,7 @@ export default function RoleHeader({
           >
             Kembali ke Beranda
           </Link>
+          <SignOutButton />
         </nav>
       </div>
     </header>

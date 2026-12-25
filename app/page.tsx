@@ -193,8 +193,9 @@ export default function Home() {
         <section id="demo" className="border-y border-border-subtle bg-surface-subtle">
           <div className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6">
             <SectionHeading title="Masuk demo sesuai peran Anda">
-              Login demo tanpa akun. Pasien mengisi check-in dan melihat hasil risiko,
-              PMO mencatat tindak lanjut, petugas memprioritaskan antrean berdasarkan risiko.
+              Masuk dengan akun demo yang ditampilkan di halaman login. Pasien mengisi
+              check-in dan melihat hasil risiko, PMO mencatat tindak lanjut, petugas
+              memprioritaskan antrean berdasarkan risiko.
             </SectionHeading>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {USERS.map(([title, description]) => (

@@ -4,13 +4,13 @@ import RoleHeader from "@/components/RoleHeader";
 
 export const metadata: Metadata = {
   title: "Tibi Petugas",
-  description: "Antrean prioritas risiko, detail, dan riwayat.",
+  description: "Prioritas wilayah, filter risiko dan tanda bahaya, detail, dan riwayat.",
 };
 
 export default function PetugasPage() {
   return (
     <>
-      <RoleHeader roleLabel="Petugas" description="Antrean prioritas risiko, detail, dan riwayat" />
+      <RoleHeader roleLabel="Petugas" description="Prioritas wilayah berdasarkan risiko dan tanda bahaya" />
       <main className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6">
         <DemoClient role="petugas" />
       </main>

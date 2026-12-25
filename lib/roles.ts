@@ -8,6 +8,8 @@ export const ROLES: Array<{
   href: string;
   description: string;
   buttonLabel: string;
+  demoEmail: string;
+  demoPassword: string;
 }> = [
   {
     id: "pasien",
@@ -16,21 +18,27 @@ export const ROLES: Array<{
     description:
       "Isi check-in dosis dan keluhan, lihat hasil risiko, dan gunakan mode diskret.",
     buttonLabel: "Masuk sebagai Pasien",
+    demoEmail: "pasien@tibi.demo",
+    demoPassword: "tibi123",
   },
   {
     id: "pmo",
     label: "PMO",
     href: "/pmo",
     description:
-      "Lihat antrean tindak lanjut, catat bantuan yang diberikan, lalu tandai tugas selesai.",
+      "Dampingi satu pasien: lihat ringkasan kepatuhannya, catat bantuan yang diberikan, lalu tandai selesai.",
     buttonLabel: "Masuk sebagai PMO",
+    demoEmail: "pmo@tibi.demo",
+    demoPassword: "tibi123",
   },
   {
     id: "petugas",
     label: "Petugas",
     href: "/petugas",
     description:
-      "Prioritaskan antrean berdasarkan risiko, buka detail laporan, dan pantau riwayat tindak lanjut.",
+      "Pantau prioritas seluruh wilayah: saring risiko dan tanda bahaya, buka detail laporan, dan tutup riwayat tindak lanjut.",
     buttonLabel: "Masuk sebagai Petugas",
+    demoEmail: "petugas@tibi.demo",
+    demoPassword: "tibi123",
   },
 ];

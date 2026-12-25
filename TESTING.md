@@ -96,16 +96,20 @@ halaman utama melalui HTTP.
 Jalankan sesudah `supabase/schema.sql` dieksekusi dan tiga akun demo
 (pasien, PMO, petugas) dibuat beserta baris `profiles`-nya.
 
-- [ ] Tanpa `.env.local`, aplikasi berjalan penuh sebagai demo
-      `localStorage` dan panel akun Supabase tidak tampil.
-- [ ] Dengan `.env.local` terisi tetapi belum masuk akun, demo tetap
-      berjalan dari data lokal.
-- [ ] Masuk sebagai petugas: panel akun tampil, check-in contoh Risiko
-      tinggi terkirim, baris baru muncul di Table Editor `checkins` dan
-      `followup_tasks`, dan antrean sesudah muat ulang berasal dari
-      database.
+- [ ] Tanpa `.env.local`, aplikasi berjalan sebagai demo data lokal
+      cadangan dan penanda "Data lokal cadangan" tampil.
+- [ ] Dengan `.env.local` terisi tetapi belum masuk akun, membuka halaman
+      peran mengembalikan ke `/login` dengan pesan yang jelas.
+- [ ] Halaman `/login` menampilkan email dan kata sandi akun demo tiap
+      peran; tombol masuk melakukan login sungguhan dan membuka halaman
+      peran yang sesuai. Sesi peran lain ditolak dari halaman peran.
+- [ ] Masuk sebagai petugas: lima pasien demo seed tampil di antrean
+      wilayah, check-in contoh Risiko tinggi terkirim, baris baru muncul
+      di Table Editor `checkins` dan `followup_tasks`, dan antrean
+      sesudah muat ulang berasal dari database.
 - [ ] Catatan tindak lanjut dan status selesai yang diubah sebagai
-      petugas/PMO tersimpan di `followup_tasks` sesudah muat ulang.
+      petugas/PMO tersimpan di `followup_tasks` dan menambah baris
+      `followup_events` yang terbaca sebagai riwayat sesudah muat ulang.
 - [ ] Masuk sebagai pasien demo: hanya check-in dan tugas milik pasien
       itu yang terbaca.
 - [ ] Buat pasien kedua beserta akunnya; masuk sebagai pasien pertama dan
@@ -113,7 +117,7 @@ Jalankan sesudah `supabase/schema.sql` dieksekusi dan tiga akun demo
       sebagai pengguna biasa atau lewat aplikasi).
 - [ ] Masuk sebagai PMO yang tidak ditugaskan ke pasien demo; pastikan
       pasien demo dan tugasnya tidak terbaca.
-- [ ] Keluar dari akun: demo kembali ke data lokal tanpa error.
+- [ ] Keluar dari akun lewat header peran: kembali ke `/login` tanpa error.
 - [ ] Gerbang batal: bila salah satu uji kebocoran di atas gagal dan
       tidak beres dalam setengah hari, kosongkan environment variable
       Supabase dan pakai mode `localStorage` untuk lomba.
