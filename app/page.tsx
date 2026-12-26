@@ -1,4 +1,5 @@
 import TibiIcon from "@/components/TibiIcon";
+import { ROLES, ROLE_STYLES } from "@/lib/roles";
 
 const STATS = [
   {
@@ -52,7 +53,7 @@ const NAV = [
 function SectionHeading({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="max-w-2xl">
-      <h2 className="text-[28px] font-bold leading-[1.25] tracking-[-0.015em] text-ink">{title}</h2>
+      <h2 className="text-[30px] font-bold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[34px]">{title}</h2>
       {children ? <p className="mt-3 text-base text-ink-secondary">{children}</p> : null}
     </div>
   );
@@ -84,16 +85,16 @@ export default function Home() {
       </header>
 
       <main id="beranda">
-        <section className="mx-auto grid max-w-[1200px] gap-10 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:items-center lg:py-16">
+        <section className="mx-auto grid max-w-[1200px] gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:items-center lg:py-20">
           <div>
-            <h1 className="max-w-[16ch] text-4xl font-bold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[44px]">
+            <h1 className="animate-rise max-w-[15ch] text-[40px] font-bold leading-[1.08] tracking-[-0.03em] text-ink sm:text-[56px]">
               Ketahui pasien kesulitan sebelum ia hilang kontak.
             </h1>
-            <p className="mt-5 max-w-[60ch] text-lg text-ink-secondary">
+            <p className="animate-rise mt-6 max-w-[58ch] text-lg leading-relaxed text-ink-secondary" style={{ animationDelay: "90ms" }}>
               Tibi membantu pasien TB melaporkan dosis, efek samping, dan hambatan sejak dini.
               Laporan berisiko menjadi antrean tindak lanjut PMO/petugas yang dicatat sampai selesai.
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div className="animate-rise mt-8 flex flex-wrap gap-3" style={{ animationDelay: "180ms" }}>
               <a href="/login" className="flex h-12 items-center rounded-control bg-accent px-5 font-semibold text-white transition-colors duration-150 hover:bg-accent-hover active:scale-[0.98] motion-reduce:transition-none">
                 Pilih Peran Demo
               </a>
@@ -108,13 +109,13 @@ export default function Home() {
             </ul>
           </div>
 
-          <div className="rounded-panel border border-border-subtle bg-surface p-6" aria-label="Contoh alur pendampingan">
+          <div className="animate-rise rounded-panel border border-border-subtle bg-surface p-6 shadow-[0_18px_40px_-24px_rgb(15_23_42/0.35)] transition duration-300 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0" style={{ animationDelay: "140ms" }} aria-label="Contoh alur pendampingan">
             <p className="text-sm font-semibold text-ink-secondary">Contoh laporan check-in</p>
             <p className="mt-2 text-xl font-semibold text-ink">Dosis terlewat dan mual mengganggu</p>
             <p className="mt-1 text-sm text-ink-secondary">Pasien merasa sudah sembuh dan mulai ragu melanjutkan pengobatan.</p>
             <div className="mt-5 flex items-center justify-between border-t border-border-subtle pt-4">
               <span className="rounded-full bg-error-bg px-3 py-1 text-xs font-semibold text-error">Risiko tinggi</span>
-              <strong className="text-2xl font-bold tabular-nums text-ink">94<span className="text-sm font-medium text-ink-muted">/100</span></strong>
+              <strong className="font-mono text-3xl font-bold tabular-nums text-ink">94<span className="text-sm font-medium text-ink-muted">/100</span></strong>
             </div>
             <div className="mt-5 rounded-card bg-accent-subtle p-4">
               <p className="text-sm font-semibold text-accent-hover">Tugas PMO/petugas</p>
@@ -126,15 +127,15 @@ export default function Home() {
         </section>
 
         <section id="masalah" className="border-t border-border-subtle bg-surface">
-          <div className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6">
+          <div className="mx-auto max-w-[1200px] px-4 py-16 sm:py-20 sm:px-6" data-reveal>
             <SectionHeading title="Pengobatan enam bulan membutuhkan pendampingan yang peka sinyal">
               Pasien TB sensitif obat dapat berhenti ketika gejala membaik, efek samping muncul, stigma terasa,
               transportasi sulit, atau pengawasan PMO melemah. Pengingat saja tidak menjawab semua pemicu itu.
             </SectionHeading>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {STATS.map((stat) => (
-                <article key={stat.value} className="rounded-card border border-border-subtle bg-canvas p-6">
-                  <strong className="text-3xl font-bold tabular-nums text-ink">{stat.value}</strong>
+                <article key={stat.value} className="rounded-card border border-border-subtle bg-canvas p-6 transition duration-200 hover:-translate-y-1 hover:border-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                  <strong className="font-mono text-4xl font-bold tabular-nums tracking-tight text-ink">{stat.value}</strong>
                   <h3 className="mt-2 font-semibold text-ink">{stat.label}</h3>
                   <p className="mt-2 text-sm text-ink-secondary">{stat.source}</p>
                   <a href={stat.href} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-12 items-center text-sm font-semibold text-accent hover:text-accent-hover">
@@ -167,13 +168,13 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="cara-kerja" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6">
+        <section id="cara-kerja" className="mx-auto max-w-[1200px] px-4 py-16 sm:py-20 sm:px-6" data-reveal>
           <SectionHeading title="Dari laporan pasien sampai tindak lanjut selesai">
             Teknologi tidak menggantikan pendamping manusia. Ia membantu manusia yang tepat bertindak lebih awal.
           </SectionHeading>
           <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map(([title, description], index) => (
-              <li key={title} className="rounded-card border border-border-subtle bg-surface p-6">
+              <li key={title} className="rounded-card border border-border-subtle bg-surface p-6 transition duration-200 hover:-translate-y-1 hover:border-border-strong motion-reduce:transition-none motion-reduce:hover:translate-y-0">
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-subtle text-sm font-bold tabular-nums text-accent-hover">{index + 1}</span>
                 <h3 className="mt-4 font-semibold text-ink">{title}</h3>
                 <p className="mt-2 text-sm text-ink-secondary">{description}</p>
@@ -182,7 +183,7 @@ export default function Home() {
           </ol>
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             {USERS.map(([title, description]) => (
-              <article key={title} className="rounded-card border border-border-subtle bg-surface p-6">
+              <article key={title} className="rounded-card border border-border-subtle bg-surface p-6 transition duration-200 hover:-translate-y-1 hover:border-border-strong motion-reduce:transition-none motion-reduce:hover:translate-y-0">
                 <h3 className="font-semibold text-ink">{title}</h3>
                 <p className="mt-2 text-sm text-ink-secondary">{description}</p>
               </article>
@@ -191,17 +192,18 @@ export default function Home() {
         </section>
 
         <section id="demo" className="border-y border-border-subtle bg-surface-subtle">
-          <div className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6">
+          <div className="mx-auto max-w-[1200px] px-4 py-16 sm:py-20 sm:px-6" data-reveal>
             <SectionHeading title="Masuk demo sesuai peran Anda">
               Masuk dengan akun demo yang ditampilkan di halaman login. Pasien mengisi
               check-in dan melihat hasil risiko, PMO mencatat tindak lanjut, petugas
               memprioritaskan antrean berdasarkan risiko.
             </SectionHeading>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
-              {USERS.map(([title, description]) => (
-                <article key={title} className="rounded-card border border-border-subtle bg-surface p-6">
-                  <h3 className="font-semibold text-ink">{title}</h3>
-                  <p className="mt-2 text-sm text-ink-secondary">{description}</p>
+              {ROLES.map((role) => (
+                <article key={role.id} className={`rounded-card border border-border-subtle bg-surface p-6 transition duration-200 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${ROLE_STYLES[role.id].cardHover}`}>
+                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${ROLE_STYLES[role.id].badge}`}>Peran {role.label}</span>
+                  <h3 className="mt-3 font-semibold text-ink">{role.label}</h3>
+                  <p className="mt-2 text-sm text-ink-secondary">{role.description}</p>
                 </article>
               ))}
             </div>
@@ -211,11 +213,11 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="edukasi" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6">
+        <section id="edukasi" className="mx-auto max-w-[1200px] px-4 py-16 sm:py-20 sm:px-6" data-reveal>
           <SectionHeading title="Informasi yang membantu pasien bertahan sampai tuntas" />
           <div className="mt-8 grid gap-4 md:grid-cols-2">
             {EDUCATION.map(([title, description]) => (
-              <article key={title} className="rounded-card border border-border-subtle bg-surface p-6">
+              <article key={title} className="rounded-card border border-border-subtle bg-surface p-6 transition duration-200 hover:-translate-y-1 hover:border-border-strong motion-reduce:transition-none motion-reduce:hover:translate-y-0">
                 <h3 className="font-semibold text-ink">{title}</h3>
                 <p className="mt-2 text-sm text-ink-secondary">{description}</p>
               </article>
@@ -232,7 +234,7 @@ export default function Home() {
         </section>
 
         <section id="sumber" className="border-t border-border-subtle bg-surface">
-          <div className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6">
+          <div className="mx-auto max-w-[1200px] px-4 py-16 sm:py-20 sm:px-6" data-reveal>
             <SectionHeading title="Angka diberi label, data demo dinyatakan sebagai data contoh" />
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               <article className="rounded-card border border-border-subtle p-6">

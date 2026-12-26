@@ -9,7 +9,7 @@ import {
   signOutDemoAccount,
   type CurrentProfile,
 } from "@/lib/data/session";
-import { ROLES, ROLE_STORAGE_KEY, type DemoRole } from "@/lib/roles";
+import { ROLES, ROLE_STYLES, ROLE_STORAGE_KEY, type DemoRole } from "@/lib/roles";
 
 function LoginCards() {
   const router = useRouter();
@@ -88,12 +88,16 @@ function LoginCards() {
       ) : null}
 
       <div className="grid gap-4 md:grid-cols-3">
-        {ROLES.map((role) => (
+        {ROLES.map((role, index) => (
           <article
             key={role.id}
-            className="flex flex-col rounded-panel border border-border-subtle bg-surface p-6"
+            style={{ animationDelay: `${index * 90}ms` }}
+            className={`animate-rise flex flex-col rounded-panel border border-border-subtle bg-surface p-6 transition duration-200 hover:-translate-y-1 hover:shadow-[0_10px_28px_-16px_rgb(15_23_42/0.35)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${ROLE_STYLES[role.id].cardHover}`}
           >
-            <h2 className="text-xl font-bold text-ink">{role.label}</h2>
+            <span className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${ROLE_STYLES[role.id].badge}`}>
+              Peran {role.label}
+            </span>
+            <h2 className="mt-3 text-xl font-bold text-ink">{role.label}</h2>
             <p className="mt-2 text-sm text-ink-secondary">{role.description}</p>
             <div className="mt-4 flex-1 rounded-card bg-surface-subtle p-3 text-sm">
               <p className="font-semibold text-ink">Login dengan Akun Demo ini</p>
@@ -112,7 +116,7 @@ function LoginCards() {
               type="button"
               disabled={busyRole !== null}
               onClick={() => enterAs(role.id, role.href)}
-              className="mt-5 flex min-h-12 w-full items-center justify-center rounded-control bg-accent px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-hover active:scale-[0.98] motion-reduce:transition-none disabled:opacity-50"
+              className={`mt-5 flex min-h-12 w-full items-center justify-center rounded-control px-4 text-sm font-semibold text-white transition duration-150 active:scale-[0.98] motion-reduce:transition-none disabled:opacity-50 ${ROLE_STYLES[role.id].button}`}
             >
               {busyRole === role.id ? "Memeriksa Akun Demo" : role.buttonLabel}
             </button>

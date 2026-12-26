@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 export default function PetugasPage() {
   return (
     <>
-      <RoleHeader roleLabel="Petugas" description="Prioritas wilayah berdasarkan risiko dan tanda bahaya" />
-      <main className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6">
+      <RoleHeader role="petugas" roleLabel="Petugas" description="Prioritas wilayah berdasarkan risiko dan tanda bahaya" />
+      <main className="animate-fade mx-auto max-w-[1200px] px-4 py-8 sm:px-6">
         <DemoClient role="petugas" />
       </main>
     </>

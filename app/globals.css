@@ -1,5 +1,26 @@
 @import "tailwindcss";
 
+/* Token gaya shadcn (base Slate) dipetakan ke token lama di @theme. */
+:root {
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --primary: #0b7a5f;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #e6f7f1;
+  --accent-foreground: #09634d;
+  --destructive: #b91c1c;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #10a37f;
+  --radius: 0.5rem;
+}
+
 @theme {
   --color-canvas: #f8fafc;
   --color-surface: #ffffff;
@@ -9,18 +30,33 @@
   --color-ink: #0f172a;
   --color-ink-secondary: #475569;
   --color-ink-muted: #64748b;
-  --color-accent: #0f766e;
-  --color-accent-hover: #115e59;
-  --color-accent-subtle: #f0fdfa;
+  --color-accent: #0b7a5f;
+  --color-accent-hover: #09634d;
+  --color-accent-subtle: #e6f7f1;
   --color-success: #15803d;
   --color-success-bg: #dcfce7;
   --color-warning: #b45309;
   --color-warning-bg: #fef3c7;
   --color-error: #b91c1c;
   --color-error-bg: #fee2e2;
+  /* Opsi C2 mint, oranye, periwinkle. Warna cerah untuk badge/border/aksen,
+     varian dalam untuk permukaan berisi teks putih agar kontras AA. */
+  --color-role-pasien: #0b7a5f;
+  --color-role-pasien-bright: #10a37f;
+  --color-role-pasien-hover: #09634d;
+  --color-role-pasien-subtle: #e6f7f1;
+  --color-role-pmo: #b44e22;
+  --color-role-pmo-bright: #e07a47;
+  --color-role-pmo-hover: #9a421c;
+  --color-role-pmo-subtle: #fde8dc;
+  --color-role-petugas: #46639e;
+  --color-role-petugas-bright: #5b7dbf;
+  --color-role-petugas-hover: #39537f;
+  --color-role-petugas-subtle: #e8eef9;
   --color-icon-teal: #2a7b72;
   --color-icon-orange: #e07a47;
   --font-sans: var(--font-jakarta), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
   --radius-control: 8px;
   --radius-card: 12px;
   --radius-panel: 16px;
@@ -32,4 +68,25 @@ body { @apply bg-canvas text-ink font-sans antialiased; line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* Animasi tipis: masuk halus, tanpa pantulan. */
+@keyframes tibi-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes tibi-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tibi-danger-once { 0% { box-shadow: 0 0 0 0 rgb(185 28 28 / 0.35); } 100% { box-shadow: 0 0 0 10px rgb(185 28 28 / 0); } }
+@keyframes tibi-check-pop { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.animate-rise { animation: tibi-rise 0.45s ease-out both; }
+.animate-fade { animation: tibi-fade 0.35s ease-out both; }
+.animate-danger-once { animation: tibi-danger-once 0.9s ease-out 1 both; }
+.animate-check-pop { animation: tibi-check-pop 0.3s ease-out both; display: inline-block; }
+/* Reveal saat masuk viewport (lazy-scroll); keadaan awal hanya bila JS aktif. */
+[data-reveal] { transition: opacity 0.6s ease-out, transform 0.6s ease-out; }
+.js [data-reveal]:not(.is-revealed) { opacity: 0; transform: translateY(16px); }
+/* Lenis: cegah scroll-behavior bawaan bertabrakan saat Lenis aktif. */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] { transition: none; }
+  .js [data-reveal]:not(.is-revealed) { opacity: 1; transform: none; }
 }

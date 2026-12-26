@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 export default function PMOPage() {
   return (
     <>
-      <RoleHeader roleLabel="PMO" description="Pasien dampingan Anda dan catatan bantuan" />
-      <main className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6">
+      <RoleHeader role="pmo" roleLabel="PMO" description="Pasien dampingan Anda dan catatan bantuan" />
+      <main className="animate-fade mx-auto max-w-[1200px] px-4 py-8 sm:px-6">
         <DemoClient role="pmo" />
       </main>
     </>

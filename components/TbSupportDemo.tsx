@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BARRIER_LABELS,
   DANGER_SYMPTOMS,
@@ -16,7 +16,7 @@ import {
 } from "@/lib/data/tasks";
 import { useRouter } from "next/navigation";
 import { getCurrentProfile, isSupabaseConfigured } from "@/lib/data/session";
-import type { DemoRole } from "@/lib/roles";
+import { ROLE_STYLES, type DemoRole } from "@/lib/roles";
 import type {
   BarrierId,
   CheckInInput,
@@ -187,6 +187,45 @@ function readInitialDemoState(): InitialDemoState {
   }
 }
 
+/** Angka skor menghitung naik dan bar mengisi halus; diam bila reduced motion. */
+function AnimatedScore({ score, level }: { score: number; level: RiskLevel }) {
+  const [shown, setShown] = useState(0);
+  const frameRef = useRef(0);
+  useEffect(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = performance.now();
+    const duration = reduced ? 0 : 800;
+    const tick = (now: number) => {
+      const t = duration === 0 ? 1 : Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setShown(Math.round(score * eased));
+      if (t < 1) frameRef.current = requestAnimationFrame(tick);
+    };
+    frameRef.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frameRef.current);
+  }, [score]);
+  return (
+    <>
+      <strong className="block font-mono text-5xl font-bold tabular-nums tracking-tight text-ink">
+        {shown}
+      </strong>
+      <div
+        className="mt-4 h-2.5 overflow-hidden rounded-full bg-surface-subtle"
+        role="meter"
+        aria-label={`Skor risiko ${score} dari 100`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={score}
+      >
+        <span
+          className={`block h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none ${level === "tinggi" ? "bg-error" : level === "sedang" ? "bg-warning" : "bg-success"}`}
+          style={{ width: `${shown}%` }}
+        />
+      </div>
+    </>
+  );
+}
+
 export default function TbSupportDemo({ role }: { role?: DemoRole }) {
   const showCheckIn = !role || role === "pasien";
   const showQueue = !role || role !== "pasien";
@@ -204,6 +243,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
   );
   const [discreetMode, setDiscreetMode] = useState(initialState.discreetMode);
   const [feedback, setFeedback] = useState("");
+  const [justSubmitted, setJustSubmitted] = useState(false);
   const [dataSource, setDataSource] = useState<"database" | "lokal">("lokal");
   const router = useRouter();
 
@@ -354,6 +394,8 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
         : "Check-in tersimpan. Tidak ada tindak lanjut khusus yang perlu dibuat saat ini.",
     );
 
+    setJustSubmitted(true);
+    window.setTimeout(() => setJustSubmitted(false), 2600);
     void saveCheckInRemote(demoTask).then((saved) => {
       if (saved) refreshRemoteTasks();
     });
@@ -537,7 +579,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
           <div className="flex gap-3">
             <span className="h-fit shrink-0 rounded-full bg-accent-subtle px-3 py-1 text-xs font-semibold text-accent-hover">Langkah 1</span>
             <div>
-              <h3 className="text-xl font-semibold text-ink">{terms.title}</h3>
+              <h3 key={terms.title} className="animate-fade text-xl font-semibold text-ink">{terms.title}</h3>
               <p className="mt-1 text-sm text-ink-secondary">{terms.intro}</p>
             </div>
           </div>
@@ -740,8 +782,15 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
             </div>
           </fieldset>
 
-          <button type="submit" className="flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none bg-accent text-white hover:bg-accent-hover active:scale-[0.98] w-full text-base">
-            Kirim Check-in dan Lihat Hasil
+          <button type="submit" className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-control px-4 text-base font-semibold text-white transition duration-200 active:scale-[0.98] motion-reduce:transition-none ${justSubmitted ? "bg-success" : "bg-accent hover:bg-accent-hover"}`}>
+            {justSubmitted ? (
+              <>
+                <span className="animate-check-pop" aria-hidden="true">✓</span>
+                Check-in Terkirim
+              </>
+            ) : (
+              "Kirim Check-in dan Lihat Hasil"
+            )}
           </button>
           <p className="text-xs text-ink-muted">
             Skor risiko adalah alat bantu prioritas tindak lanjut, bukan diagnosis atau
@@ -763,23 +812,13 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
 
           {lastResult ? (
             <>
-              <div className={`rounded-card border p-5 risk-${lastResult.level}`}>
+              <div key={lastResult.score + lastResult.level} className={`animate-rise rounded-card border p-5 risk-${lastResult.level}`}>
                 <div>
                   <span className="text-sm font-semibold">{LEVEL_LABELS[lastResult.level]}</span>
-                  <strong className="block text-4xl font-bold tabular-nums text-ink">{lastResult.score}</strong>
+                  <AnimatedScore score={lastResult.score} level={lastResult.level} />
                   <span>dari 100 poin sinyal risiko</span>
                 </div>
-                <div
-                  className="mt-4 h-2 overflow-hidden rounded-full bg-surface-subtle"
-                  role="meter"
-                  aria-label={`Skor risiko ${lastResult.score} dari 100`}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={lastResult.score}
-                >
-                  <span className={`block h-full rounded-full ${lastResult.level === "tinggi" ? "bg-error" : lastResult.level === "sedang" ? "bg-warning" : "bg-success"}`} style={{ width: `${lastResult.score}%` }} />
-                </div>
-                <p>{lastResult.patientMessage}</p>
+                <p className="mt-3">{lastResult.patientMessage}</p>
               </div>
 
               {lastResult.triageLevel === "segera" ? (
@@ -797,13 +836,13 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
               <h4 className="font-semibold text-ink">Faktor yang membentuk skor</h4>
               {lastResult.factors.length > 0 ? (
                 <ul className="divide-y divide-border-subtle rounded-card border border-border-subtle">
-                  {lastResult.factors.map((factor) => (
-                    <li key={factor.id} className="flex items-start justify-between gap-4 px-4 py-3">
+                  {lastResult.factors.map((factor, index) => (
+                    <li key={factor.id} style={{ animationDelay: `${150 + index * 90}ms` }} className="animate-rise flex items-start justify-between gap-4 px-4 py-3">
                       <div>
                         <strong className="text-sm text-ink">{factor.label}</strong>
                         <p className="text-sm text-ink-secondary">{factor.explanation}</p>
                       </div>
-                      <span className="shrink-0 font-semibold tabular-nums text-ink">+{factor.points}</span>
+                      <span className="shrink-0 font-mono font-semibold tabular-nums text-ink">+{factor.points}</span>
                     </li>
                   ))}
                 </ul>
@@ -861,34 +900,34 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
             {isPetugas ? (
               <>
                 <div>
-                  <strong className="block text-2xl font-bold tabular-nums text-ink">{newCount}</strong>
+                  <strong className="block font-mono text-3xl font-bold tabular-nums text-ink">{newCount}</strong>
                   <span className="text-xs text-ink-muted">tugas baru</span>
                 </div>
                 <div>
-                  <strong className="block text-2xl font-bold tabular-nums text-ink">{highCount}</strong>
+                  <strong className="block font-mono text-3xl font-bold tabular-nums text-ink">{highCount}</strong>
                   <span className="text-xs text-ink-muted">risiko tinggi terbuka</span>
                 </div>
                 <div>
-                  <strong className="block text-2xl font-bold tabular-nums text-error">{dangerCount}</strong>
+                  <strong className="block font-mono text-3xl font-bold tabular-nums text-error">{dangerCount}</strong>
                   <span className="text-xs text-ink-muted">eskalasi tanda bahaya</span>
                 </div>
                 <div>
-                  <strong className="block text-2xl font-bold tabular-nums text-ink">{completedCount}</strong>
+                  <strong className="block font-mono text-3xl font-bold tabular-nums text-ink">{completedCount}</strong>
                   <span className="text-xs text-ink-muted">selesai tercatat</span>
                 </div>
               </>
             ) : (
               <>
                 <div>
-                  <strong className="block text-2xl font-bold tabular-nums text-ink">{openCount}</strong>
+                  <strong className="block font-mono text-3xl font-bold tabular-nums text-ink">{openCount}</strong>
                   <span className="text-xs text-ink-muted">{isPmo ? "tugas pasien dampingan terbuka" : "tugas terbuka"}</span>
                 </div>
                 <div>
-                  <strong className="block text-2xl font-bold tabular-nums text-ink">{highCount}</strong>
+                  <strong className="block font-mono text-3xl font-bold tabular-nums text-ink">{highCount}</strong>
                   <span className="text-xs text-ink-muted">risiko tinggi</span>
                 </div>
                 <div>
-                  <strong className="block text-2xl font-bold tabular-nums text-ink">{completedCount}</strong>
+                  <strong className="block font-mono text-3xl font-bold tabular-nums text-ink">{completedCount}</strong>
                   <span className="text-xs text-ink-muted">selesai tercatat</span>
                 </div>
               </>
@@ -1007,7 +1046,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                 <button
                   key={task.id}
                   type="button"
-                  className={`w-full rounded-card border border-border-subtle bg-surface p-4 text-left transition-colors duration-150 hover:border-border-strong motion-reduce:transition-none ${selectedTask?.id === task.id ? "is-selected" : ""}`}
+                  className={`w-full rounded-card border bg-surface p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-16px_rgb(15_23_42/0.4)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${selectedTask?.id === task.id ? `border-2 ${role ? ROLE_STYLES[role].border : "border-accent"}` : "border-border-subtle hover:border-border-strong"}`}
                   onClick={() => selectTask(task)}
                   aria-pressed={selectedTask?.id === task.id}
                 >
@@ -1026,7 +1065,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                       {STATUS_LABELS[task.status]}
                     </span>
                     {hasDanger(task) ? (
-                      <span className="inline-block rounded-full border border-error bg-error-bg px-2.5 py-1 text-xs font-semibold text-error">
+                      <span className="animate-danger-once inline-block rounded-full border border-error bg-error-bg px-2.5 py-1 text-xs font-semibold text-error">
                         {isPetugas ? "Eskalasi tanda bahaya" : "Tanda bahaya, hubungi petugas"}
                       </span>
                     ) : null}
@@ -1034,16 +1073,19 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                 </button>
               ))
             ) : (
-              <p className="rounded-card bg-surface-subtle p-4 text-sm text-ink-secondary">
-                {isPmo
-                  ? "Tidak ada tugas pasien dampingan pada filter ini."
-                  : "Tidak ada tugas pada filter ini."}
-              </p>
+              <div className="animate-fade rounded-card border border-dashed border-border-strong bg-surface-subtle p-6 text-center">
+                <p className="font-semibold text-ink">Antrean tenang untuk filter ini</p>
+                <p className="mt-1 text-sm text-ink-secondary">
+                  {isPmo
+                    ? "Belum ada tugas pasien dampingan yang cocok. Laporan baru akan muncul di sini begitu pasien mengirim check-in."
+                    : "Belum ada tugas yang cocok. Laporan berisiko dari pasien akan muncul di sini untuk ditindaklanjuti."}
+                </p>
+              </div>
             )}
           </div>
 
           {selectedTask ? (
-            <article className="space-y-5 rounded-card border border-border-subtle p-5" aria-label="Detail tugas terpilih">
+            <article key={selectedTask.id} className="animate-fade space-y-5 rounded-card border border-border-subtle p-5" aria-label="Detail tugas terpilih">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold text-ink-muted">{selectedTask.patientCode} · data contoh</p>

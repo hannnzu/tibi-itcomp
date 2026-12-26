@@ -42,3 +42,34 @@ export const ROLES: Array<{
     demoPassword: "tibi123",
   },
 ];
+
+/** Warna peran yang konsisten di kartu login, header, dan badge. */
+export const ROLE_STYLES: Record<
+  DemoRole,
+  { badge: string; button: string; cardHover: string; accentText: string; subtleBg: string; border: string }
+> = {
+  pasien: {
+    badge: "bg-role-pasien-subtle text-role-pasien-hover",
+    button: "bg-role-pasien hover:bg-role-pasien-hover",
+    cardHover: "hover:border-role-pasien",
+    accentText: "text-role-pasien-hover",
+    subtleBg: "bg-role-pasien-subtle",
+    border: "border-role-pasien",
+  },
+  pmo: {
+    badge: "bg-role-pmo-subtle text-role-pmo-hover",
+    button: "bg-role-pmo hover:bg-role-pmo-hover",
+    cardHover: "hover:border-role-pmo",
+    accentText: "text-role-pmo-hover",
+    subtleBg: "bg-role-pmo-subtle",
+    border: "border-role-pmo",
+  },
+  petugas: {
+    badge: "bg-role-petugas-subtle text-role-petugas-hover",
+    button: "bg-role-petugas hover:bg-role-petugas-hover",
+    cardHover: "hover:border-role-petugas",
+    accentText: "text-role-petugas-hover",
+    subtleBg: "bg-role-petugas-subtle",
+    border: "border-role-petugas",
+  },
+};
