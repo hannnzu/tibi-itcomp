@@ -7,7 +7,7 @@ const TbSupportDemo = dynamic(() => import("./TbSupportDemo"), {
   ssr: false,
   loading: () => (
     <div role="status" aria-live="polite" className="rounded-panel border border-border-subtle bg-surface p-6">
-      <p className="text-sm text-ink-secondary">Memuat demo interaktif pendampingan pengobatan TB...</p>
+      <p className="text-sm text-ink-secondary">Memuat contoh pendampingan pengobatan TB...</p>
     </div>
   ),
 });

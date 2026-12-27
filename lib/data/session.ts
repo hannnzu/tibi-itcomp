@@ -22,7 +22,7 @@ export async function signInDemoAccount(
   const supabase = getSupabaseClient();
   const account = ROLES.find((item) => item.id === role);
   if (!supabase || !account) {
-    return { ok: false, message: "Supabase belum terkonfigurasi di aplikasi ini." };
+    return { ok: false, message: "Contoh ini belum terhubung untuk menyimpan laporan. Coba lagi nanti atau hubungi tim Tibi." };
   }
   const { error } = await supabase.auth.signInWithPassword({
     email: account.demoEmail,
@@ -32,7 +32,7 @@ export async function signInDemoAccount(
     return {
       ok: false,
       message:
-        "Gagal masuk dengan akun demo. Periksa koneksi internet, lalu coba lagi.",
+        "Gagal masuk dengan akun contoh. Periksa koneksi internet Anda, lalu coba lagi.",
     };
   }
   return { ok: true, message: "" };

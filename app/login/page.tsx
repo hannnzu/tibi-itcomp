@@ -4,8 +4,8 @@ import LoginClient from "@/components/LoginClient";
 import TibiIcon from "@/components/TibiIcon";
 
 export const metadata: Metadata = {
-  title: "Masuk Demo Tibi",
-  description: "Pilih peran Pasien, PMO, atau Petugas dan masuk dengan akun demo Tibi.",
+  title: "Masuk Contoh Tibi",
+  description: "Pilih peran Pasien, PMO (Pengawas Minum Obat), atau Petugas dan masuk dengan akun contoh Tibi.",
 };
 
 export default function LoginPage() {
@@ -31,12 +31,12 @@ export default function LoginPage() {
       <main className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6">
         <div className="max-w-2xl">
           <h1 className="text-3xl font-bold leading-tight tracking-[-0.02em] text-ink sm:text-4xl">
-            Pilih peran untuk masuk demo
+            Pilih peran untuk mencoba contohnya
           </h1>
           <p className="mt-3 text-base text-ink-secondary">
-            Setiap peran masuk dengan akun demonya sendiri lalu diarahkan ke
-            halamannya. Pasien mengisi check-in, PMO dan petugas menindaklanjuti
-            antrean berdasarkan prioritas risiko.
+            Setiap peran masuk dengan akun contohnya sendiri lalu diarahkan ke
+            halamannya. Pasien mengisi laporan harian, sedangkan PMO (Pengawas Minum Obat)
+            dan petugas menindaklanjuti pasien yang paling membutuhkan bantuan lebih dulu.
           </p>
         </div>
         <div className="mt-8">

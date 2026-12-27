@@ -13,7 +13,7 @@ export const SYMPTOM_LABELS: Record<SymptomId, string> = {
   "nyeri-sendi": "Nyeri sendi",
   "gatal-ringan": "Gatal ringan",
   lelah: "Lelah / lemas",
-  "urine-kemerahan": "Urine kemerahan",
+  "urine-kemerahan": "Urine (air kencing) kemerahan",
   "muntah-berulang": "Muntah berulang",
   "mata-kulit-kuning": "Mata atau kulit menguning",
   "sesak-berat": "Sesak napas berat",
@@ -36,7 +36,7 @@ export const DANGER_SYMPTOMS: SymptomId[] = [
 export const BARRIER_LABELS: Record<BarrierId, string> = {
   lupa: "Sering lupa",
   "efek-samping": "Efek samping mengganggu",
-  stigma: "Khawatir diketahui orang lain / stigma",
+  stigma: "Khawatir diketahui orang lain",
   "transport-biaya": "Transportasi atau biaya",
   "merasa-sembuh": "Merasa sudah sembuh",
   "dukungan-lemah": "Dukungan keluarga/pendamping melemah",
@@ -49,23 +49,23 @@ const BARRIER_WEIGHTS: Record<BarrierId, { points: number; explanation: string }
   },
   "efek-samping": {
     points: 12,
-    explanation: "Efek samping tanpa jalur konsultasi yang cepat adalah pemicu penting pasien berhenti diam-diam.",
+    explanation: "Keluhan setelah minum obat yang tidak cepat mendapat arahan dapat membuat pasien berhenti diam-diam.",
   },
   stigma: {
     points: 10,
-    explanation: "Kekhawatiran stigma dapat membuat pasien menghindari kontrol atau pengambilan obat.",
+    explanation: "Rasa khawatir diketahui orang lain dapat membuat pasien menghindari kontrol atau pengambilan obat.",
   },
   "transport-biaya": {
     points: 10,
-    explanation: "Hambatan perjalanan dan biaya dapat memutus kesinambungan kontrol serta persediaan obat.",
+    explanation: "Hambatan perjalanan dan biaya dapat membuat kontrol dan persediaan obat terputus.",
   },
   "merasa-sembuh": {
     points: 14,
-    explanation: "Gejala dapat membaik sebelum pengobatan selesai, sehingga pasien merasa tidak perlu melanjutkan terapi.",
+    explanation: "Gejala dapat membaik sebelum pengobatan selesai, sehingga pasien merasa tidak perlu melanjutkan pengobatan.",
   },
   "dukungan-lemah": {
     points: 8,
-    explanation: "Dukungan pendamping yang melemah mengurangi pengawasan dan bantuan saat muncul hambatan.",
+    explanation: "Bila dukungan pendamping melemah, pasien lebih sulit mendapat bantuan saat muncul hambatan.",
   },
 };
 
@@ -114,7 +114,7 @@ export function assessRisk(input: CheckInInput): RiskResult {
       id: "missed-last-7-days",
       label: `${missed} dosis terlewat dalam 7 hari terakhir`,
       points: missed === 1 ? 6 : missed === 2 ? 12 : 20,
-      explanation: "Pola dosis terlewat dalam sepekan menunjukkan risiko putus berobat yang sedang terbentuk.",
+      explanation: "Dosis yang berulang kali terlewat dalam sepekan dapat menjadi awal pasien berhenti berobat.",
     });
   }
 
@@ -166,7 +166,7 @@ export function assessRisk(input: CheckInInput): RiskResult {
         .map((symptom) => SYMPTOM_LABELS[symptom])
         .join(", ")}`,
       points: Math.min(9, nonDangerSymptoms.length * 3),
-      explanation: "Keluhan perlu dicatat dan diteruskan agar pasien mendapat arahan yang tepat, bukan berhenti sendiri.",
+      explanation: "Keluhan perlu dicatat dan diteruskan agar pasien mendapat arahan yang tepat dan tidak berhenti sendiri.",
     });
   }
 
@@ -192,7 +192,7 @@ export function assessRisk(input: CheckInInput): RiskResult {
             ? "Keluhan cukup mengganggu aktivitas"
             : "Keluhan sangat mengganggu aktivitas",
       points: disturbancePoints,
-      explanation: "Semakin besar gangguan yang dirasakan, semakin besar peluang pasien menghentikan pengobatan tanpa berkonsultasi.",
+      explanation: "Semakin mengganggu keluhannya, semakin besar kemungkinan pasien berhenti berobat tanpa bertanya lebih dulu.",
     });
   }
 
@@ -227,7 +227,7 @@ export function assessRisk(input: CheckInInput): RiskResult {
         ? "Pendamping/petugas perlu menghubungi pasien hari ini, menggali hambatan utama, dan mencatat hasil tindak lanjutnya."
         : level === "sedang" || triageLevel === "perlu-tindak-lanjut"
           ? "Pendamping/petugas perlu menindaklanjuti laporan ini dan memastikan pasien mendapat arahan yang tepat."
-          : "Lanjutkan pengobatan dan check-in berikutnya. Tetap hubungi pendamping/petugas bila muncul keluhan atau hambatan baru.";
+          : "Lanjutkan pengobatan dan isi laporan harian berikutnya. Tetap hubungi pendamping atau petugas bila muncul keluhan atau hambatan baru.";
 
   const patientMessage =
     triageLevel === "segera"
@@ -235,8 +235,8 @@ export function assessRisk(input: CheckInInput): RiskResult {
       : level === "tinggi"
         ? "Terima kasih sudah jujur bercerita. Ada beberapa hambatan yang perlu dibantu segera agar pengobatan Anda tidak terputus."
         : level === "sedang"
-          ? "Terima kasih sudah check-in. Ada sinyal yang perlu diperhatikan bersama pendamping agar pengobatan tetap berjalan."
-          : "Terima kasih sudah check-in. Kondisi yang Anda laporkan tampak terkendali; tetap lanjutkan pengobatan sampai tuntas.";
+          ? "Terima kasih sudah mengisi laporan harian. Ada hal yang perlu diperhatikan bersama pendamping agar pengobatan tetap berjalan."
+          : "Terima kasih sudah mengisi laporan harian. Kondisi yang Anda laporkan tampak terkendali; tetap lanjutkan pengobatan sampai tuntas.";
 
   return {
     score,

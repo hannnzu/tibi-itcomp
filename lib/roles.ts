@@ -16,7 +16,7 @@ export const ROLES: Array<{
     label: "Pasien",
     href: "/pasien",
     description:
-      "Isi check-in dosis dan keluhan, lihat hasil risiko, dan gunakan mode diskret.",
+      "Isi laporan harian tentang dosis dan keluhan, lihat seberapa cepat Anda perlu dibantu, dan gunakan mode privasi.",
     buttonLabel: "Masuk sebagai Pasien",
     demoEmail: "pasien@tibi.demo",
     demoPassword: "tibi123",
@@ -26,7 +26,7 @@ export const ROLES: Array<{
     label: "PMO",
     href: "/pmo",
     description:
-      "Dampingi satu pasien: lihat ringkasan kepatuhannya, catat bantuan yang diberikan, lalu tandai selesai.",
+      "PMO (Pengawas Minum Obat) mendampingi satu pasien: lihat ringkasan minum obatnya, catat bantuan yang diberikan, lalu tandai selesai.",
     buttonLabel: "Masuk sebagai PMO",
     demoEmail: "pmo@tibi.demo",
     demoPassword: "tibi123",
@@ -36,7 +36,7 @@ export const ROLES: Array<{
     label: "Petugas",
     href: "/petugas",
     description:
-      "Pantau prioritas seluruh wilayah: saring risiko dan tanda bahaya, buka detail laporan, dan tutup riwayat tindak lanjut.",
+      "Lihat pasien di wilayah Anda yang perlu dibantu lebih dulu, saring tanda bahaya, buka isi laporan, dan catat bantuan sampai selesai.",
     buttonLabel: "Masuk sebagai Petugas",
     demoEmail: "petugas@tibi.demo",
     demoPassword: "tibi123",

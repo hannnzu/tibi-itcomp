@@ -45,7 +45,7 @@ function LoginCards() {
   async function signOut() {
     await signOutDemoAccount();
     setProfile(null);
-    setMessage("Sudah keluar dari akun demo. Pilih peran untuk masuk lagi.");
+    setMessage("Sudah keluar dari akun contoh. Pilih peran untuk masuk lagi.");
   }
 
   const activeRole = ROLES.find((role) => role.id === profile?.role);
@@ -73,7 +73,7 @@ function LoginCards() {
             onClick={signOut}
             className="flex min-h-12 items-center rounded-control border border-border-strong bg-surface px-4 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-surface-subtle motion-reduce:transition-none"
           >
-            Keluar dari Akun Demo
+            Keluar dari Akun Contoh
           </button>
         </div>
       ) : null}
@@ -100,7 +100,7 @@ function LoginCards() {
             <h2 className="mt-3 text-xl font-bold text-ink">{role.label}</h2>
             <p className="mt-2 text-sm text-ink-secondary">{role.description}</p>
             <div className="mt-4 flex-1 rounded-card bg-surface-subtle p-3 text-sm">
-              <p className="font-semibold text-ink">Login dengan Akun Demo ini</p>
+              <p className="font-semibold text-ink">Akun contoh untuk masuk</p>
               <dl className="mt-2 space-y-1 text-ink-secondary">
                 <div>
                   <dt className="inline font-medium text-ink">Email: </dt>
@@ -118,18 +118,17 @@ function LoginCards() {
               onClick={() => enterAs(role.id, role.href)}
               className={`mt-5 flex min-h-12 w-full items-center justify-center rounded-control px-4 text-sm font-semibold text-white transition duration-150 active:scale-[0.98] motion-reduce:transition-none disabled:opacity-50 ${ROLE_STYLES[role.id].button}`}
             >
-              {busyRole === role.id ? "Memeriksa Akun Demo" : role.buttonLabel}
+              {busyRole === role.id ? "Sedang Masuk" : role.buttonLabel}
             </button>
           </article>
         ))}
       </div>
 
       <p className="rounded-card border border-warning bg-warning-bg px-4 py-3 text-sm text-ink-secondary">
-        <strong className="text-ink">Akun demo publik.</strong> Email dan kata
-        sandi di atas memang ditampilkan untuk keperluan demonstrasi juri dan
-        hanya boleh menyentuh data contoh. Data dibaca dan ditulis ke database
-        Supabase, dan akses tiap peran dibatasi Row Level Security. Jangan
-        pernah memakai akun demo ini untuk data pasien nyata.
+        <strong className="text-ink">Akun contoh untuk lomba.</strong> Email dan kata
+        sandi di atas memang ditampilkan agar juri dapat mencoba, dan akun ini
+        hanya boleh memakai data contoh, bukan data pasien nyata. Laporan tersimpan
+        aman dan setiap peran hanya dapat melihat data yang menjadi tugasnya.
       </p>
     </div>
   );
@@ -140,7 +139,7 @@ export default function LoginClient() {
     <Suspense
       fallback={
         <p className="rounded-panel border border-border-subtle bg-surface p-6 text-sm text-ink-secondary">
-          Memuat pilihan peran demo...
+          Memuat pilihan peran...
         </p>
       }
     >

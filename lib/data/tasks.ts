@@ -177,7 +177,7 @@ export async function loadRemoteTasks(): Promise<FollowUpTask[] | null> {
         note: row.note,
         actorLabel: row.profiles
           ? `${row.profiles.display_name} (${row.profiles.role})`
-          : "Sistem demo",
+          : "Tibi (contoh lomba)",
         createdAtLabel: formatLabel(row.created_at),
       });
       byTask.set(row.task_id, list);
@@ -250,7 +250,7 @@ export async function saveCheckInRemote(
   await insertEventRemote(
     createdTask.id,
     "dibuat",
-    "Tugas dibuat dari laporan check-in pasien.",
+    "Tugas dibuat dari laporan harian pasien.",
   );
   return true;
 }

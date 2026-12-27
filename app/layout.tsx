@@ -21,11 +21,11 @@ const jakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: "Tibi: Pendampingan Pengobatan TB",
   description:
-    "Tibi membantu pasien TB melaporkan dosis, efek samping, dan hambatan pengobatan. Laporan berisiko menjadi antrean tindak lanjut PMO/petugas yang dicatat sampai selesai.",
+    "Tibi membantu pasien TB (tuberkulosis) melaporkan dosis obat, keluhan setelah minum obat, dan hambatan pengobatan. Laporan yang membutuhkan bantuan menjadi tugas bagi PMO (Pengawas Minum Obat) atau petugas dan dicatat sampai selesai.",
   keywords: ["pendampingan pengobatan TB", "tuberkulosis", "kepatuhan pengobatan", "PMO", "teknologi kesehatan", "IT Competition 2026"],
   openGraph: {
     title: "Tibi: Pendampingan Pengobatan TB",
-    description: "Deteksi dini risiko putus berobat, triase efek samping, dan tindak lanjut PMO/petugas yang tercatat sampai selesai.",
+    description: "Kenali lebih awal pasien yang kesulitan melanjutkan pengobatan, memilah keluhan yang perlu segera ditangani, dan mencatat bantuan pendamping atau petugas sampai selesai.",
     type: "website",
     locale: "id_ID",
     images: [{ url: "/og.svg", width: 1200, height: 630, alt: "Tibi, pendampingan pengobatan TB" }],
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Tibi: Pendampingan Pengobatan TB",
-    description: "Check-in pasien, risiko transparan, triase efek samping, dan antrean tindak lanjut PMO/petugas.",
+    description: "Laporan harian pasien, alasan kebutuhan bantuan yang ditampilkan jelas, keluhan yang perlu segera ditangani, dan daftar bantuan pendamping atau petugas.",
     images: ["/og.svg"],
   },
 };

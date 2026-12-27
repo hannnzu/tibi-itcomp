@@ -42,13 +42,13 @@ const DEFAULT_FORM: CheckInInput = {
 
 const PRESETS: Array<{ label: string; description: string; value: CheckInInput }> = [
   {
-    label: "Risiko rendah",
+    label: "Kebutuhan bantuan rendah",
     description: "Dosis teratur, tanpa keluhan",
     value: { ...DEFAULT_FORM },
   },
   {
-    label: "Risiko sedang",
-    description: "Mulai lupa dan khawatir stigma",
+    label: "Kebutuhan bantuan sedang",
+    description: "Mulai lupa dan khawatir diketahui orang lain",
     value: {
       doseStatus: "belum",
       missedDosesLast7Days: 1,
@@ -60,8 +60,8 @@ const PRESETS: Array<{ label: string; description: string; value: CheckInInput }
     },
   },
   {
-    label: "Risiko tinggi",
-    description: "Efek samping dan merasa sembuh",
+    label: "Perlu segera dibantu",
+    description: "Keluhan setelah minum obat dan merasa sembuh",
     value: {
       doseStatus: "terlewat",
       missedDosesLast7Days: 3,
@@ -74,7 +74,7 @@ const PRESETS: Array<{ label: string; description: string; value: CheckInInput }
   },
   {
     label: "Tanda bahaya",
-    description: "Keluhan perlu penilaian segera",
+    description: "Keluhan perlu segera dinilai petugas",
     value: {
       doseStatus: "sudah",
       missedDosesLast7Days: 0,
@@ -98,9 +98,9 @@ const COMMON_SYMPTOMS: SymptomId[] = [
 const BARRIERS = Object.keys(BARRIER_LABELS) as BarrierId[];
 
 const LEVEL_LABELS: Record<RiskLevel, string> = {
-  rendah: "Risiko rendah",
-  sedang: "Risiko sedang",
-  tinggi: "Risiko tinggi",
+  rendah: "Kebutuhan bantuan rendah",
+  sedang: "Kebutuhan bantuan sedang",
+  tinggi: "Perlu segera dibantu",
 };
 
 const STATUS_LABELS: Record<TaskStatus, string> = {
@@ -212,7 +212,7 @@ function AnimatedScore({ score, level }: { score: number; level: RiskLevel }) {
       <div
         className="mt-4 h-2.5 overflow-hidden rounded-full bg-surface-subtle"
         role="meter"
-        aria-label={`Skor risiko ${score} dari 100`}
+        aria-label={`Angka kebutuhan bantuan ${score} dari 100`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={score}
@@ -274,13 +274,13 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
     void getCurrentProfile().then((profile) => {
       if (!profile) {
         router.replace(
-          `/login?pesan=${encodeURIComponent("Masuk dulu dengan akun demo peran ini untuk membuka halamannya.")}`,
+          `/login?pesan=${encodeURIComponent("Masuk dulu dengan akun contoh peran ini untuk membuka halamannya.")}`,
         );
         return;
       }
       if (profile.role !== role) {
         router.replace(
-          `/login?pesan=${encodeURIComponent(`Anda sedang masuk sebagai ${profile.role}. Keluar dulu atau pilih akun demo peran yang sesuai.`)}`,
+          `/login?pesan=${encodeURIComponent(`Anda sedang masuk dengan peran lain. Keluar dulu atau pilih akun contoh peran yang sesuai.`)}`,
         );
         return;
       }
@@ -337,20 +337,20 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
 
   const terms = discreetMode
     ? {
-        title: "Check-in pengobatan harian",
+        title: "Laporan pengobatan harian",
         intro:
           "Ceritakan kondisi hari ini dengan jujur. Laporan ini membantu pendamping mengetahui bila Anda membutuhkan bantuan.",
         medicine: "obat harian",
         companion: "pendamping",
-        queueTitle: role === "pmo" ? "Tugas untuk pasien dampingan Anda" : role === "petugas" ? "Antrean prioritas wilayah" : "Antrean tindak lanjut pendamping",
+        queueTitle: role === "pmo" ? "Tugas untuk pasien dampingan Anda" : role === "petugas" ? "Pasien yang perlu dibantu lebih dulu" : "Daftar bantuan pendamping",
       }
     : {
-        title: "Check-in pasien TB",
+        title: "Laporan harian pasien TB",
         intro:
-          "Ceritakan dosis OAT, keluhan, dan hambatan hari ini. Laporan berisiko akan menjadi tugas tindak lanjut PMO/petugas.",
-        medicine: "OAT",
-        companion: "PMO/petugas",
-        queueTitle: role === "pmo" ? "Tugas untuk pasien dampingan Anda" : role === "petugas" ? "Antrean prioritas wilayah" : "Antrean tindak lanjut PMO/petugas",
+          "Ceritakan dosis obat anti-TB (OAT), keluhan, dan hambatan hari ini. Bila Anda membutuhkan bantuan, laporan ini menjadi tugas PMO (Pengawas Minum Obat) atau petugas.",
+        medicine: "obat anti-TB (OAT)",
+        companion: "PMO atau petugas",
+        queueTitle: role === "pmo" ? "Tugas untuk pasien dampingan Anda" : role === "petugas" ? "Pasien yang perlu dibantu lebih dulu" : "Daftar bantuan PMO dan petugas",
       };
 
   function selectTask(task: FollowUpTask) {
@@ -365,8 +365,8 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
     const demoTask: FollowUpTask = {
       id: "demo-patient",
       patientCode: "DEMO-01",
-      patientLabel: "Pasien Demo / Anda (data contoh)",
-      treatmentLabel: "Check-in dari formulir demo",
+      patientLabel: "Anda sebagai pasien contoh (data contoh)",
+      treatmentLabel: "Laporan harian dari contoh lomba",
       createdAt: Date.now(),
       createdAtLabel: "Baru saja",
       summary: summarizeCheckIn(form),
@@ -375,7 +375,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
       status: result.needsFollowUp ? "baru" : "selesai",
       followUpNote: result.needsFollowUp
         ? ""
-        : "Check-in rutin; tidak memerlukan tindak lanjut khusus saat ini.",
+        : "Laporan harian rutin; tidak memerlukan bantuan khusus saat ini.",
       completedAtLabel: result.needsFollowUp ? undefined : "Baru saja",
       isDemoPatient: true,
     };
@@ -390,8 +390,8 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
     setQueueFilter(result.needsFollowUp ? "terbuka" : "semua");
     setFeedback(
       result.needsFollowUp
-        ? "Check-in tersimpan dan sudah masuk antrean tindak lanjut pendamping/petugas."
-        : "Check-in tersimpan. Tidak ada tindak lanjut khusus yang perlu dibuat saat ini.",
+        ? "Laporan harian tersimpan dan sudah masuk daftar bantuan pendamping atau petugas."
+        : "Laporan harian tersimpan. Tidak ada bantuan khusus yang perlu dibuat saat ini.",
     );
 
     setJustSubmitted(true);
@@ -417,7 +417,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
     setNoteDraft("");
     setQueueFilter("semua");
     setOfficerFilter("semua");
-    setFeedback("Tampilan lokal sudah diatur ulang. Data di database Supabase tidak diubah.");
+    setFeedback("Contoh di perangkat ini sudah dikembalikan seperti semula. Laporan yang sudah tersimpan aman tidak diubah.");
     window.localStorage.removeItem(STORAGE_KEY);
   }
 
@@ -483,7 +483,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
       if (saved) refreshRemoteTasks();
     });
     setFeedback(
-      `Tugas ${selectedTask.patientCode} selesai. Lingkar tindak lanjutnya sudah tertutup dan tercatat.`,
+      `Tugas ${selectedTask.patientCode} selesai dan tercatat dalam riwayat bantuan.`,
     );
   }
 
@@ -507,16 +507,16 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border-subtle bg-surface p-3" aria-label="Kontrol demo">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border-subtle bg-surface p-3" aria-label="Pilihan tampilan contoh">
         <div className="flex flex-wrap gap-1 text-sm font-medium">
           {showCheckIn ? (
             <>
-              <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#checkin-pasien">1. Check-in Pasien</a>
-              <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#hasil-checkin">2. Hasil Risiko</a>
+              <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#checkin-pasien">1. Laporan Harian Pasien</a>
+              <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#hasil-checkin">2. Hasil Laporan</a>
             </>
           ) : null}
           {showQueue ? (
-            <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#antrean-tindak-lanjut">{showCheckIn ? "3. " : ""}{isPmo ? "Pasien Dampingan" : isPetugas ? "Prioritas Wilayah" : "Antrean Tindak Lanjut"}</a>
+            <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#antrean-tindak-lanjut">{showCheckIn ? "3. " : ""}{isPmo ? "Pasien Dampingan" : isPetugas ? "Perlu Dibantu Lebih Dulu" : "Daftar Bantuan"}</a>
           ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -529,37 +529,37 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
               setDiscreetMode((value) => !value);
               setFeedback(
                 discreetMode
-                  ? "Mode diskret dimatikan. Istilah pengobatan ditampilkan kembali."
-                  : "Mode diskret aktif. Istilah pengobatan disamarkan pada tampilan pasien.",
+                  ? "Mode privasi dimatikan. Istilah pengobatan ditampilkan kembali."
+                  : "Mode privasi aktif. Istilah pengobatan disembunyikan pada tampilan pasien.",
               );
             }}
           >
-            Mode diskret {discreetMode ? "aktif" : "nonaktif"}
+            Mode privasi {discreetMode ? "aktif" : "nonaktif"}
           </button>
           ) : null}
           <button type="button" className="flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none text-ink-secondary hover:bg-surface-subtle hover:text-ink" onClick={resetDemo}>
-            Atur Ulang Tampilan Lokal
+            Kembalikan Contoh Awal
           </button>
         </div>
       </div>
 
       <p className="rounded-card border border-warning bg-warning-bg px-4 py-3 text-sm text-ink-secondary">
-        <strong>Data contoh:</strong> semua pasien dan laporan pada demo ini adalah data
-        dummy untuk keperluan lomba. Jangan masukkan data medis pribadi yang sebenarnya.
+        <strong>Data contoh untuk lomba:</strong> semua pasien dan laporan di sini
+        bukan pasien nyata. Jangan masukkan data kesehatan pribadi yang sebenarnya.
       </p>
 
       {dataSource === "lokal" ? (
         <p className="rounded-card border border-warning bg-warning-bg px-4 py-3 text-sm text-ink-secondary" role="status">
-          <strong className="text-ink">Data lokal cadangan.</strong> Database
-          belum terhubung atau belum masuk akun demo, jadi yang tampil adalah
-          data contoh di browser ini. Masuk lewat halaman login agar data
-          dibaca dari Supabase.
+          <strong className="text-ink">Contoh di perangkat ini.</strong> Laporan
+          belum terhubung untuk disimpan bersama, jadi yang tampil adalah data
+          contoh di perangkat ini. Masuk lewat halaman masuk agar laporan dapat
+          tersimpan aman dan dilihat peran yang bertugas.
         </p>
       ) : (
         <p className="rounded-card border border-accent bg-accent-subtle px-4 py-3 text-sm text-ink-secondary" role="status">
-          <strong className="text-ink">Data dari database Supabase.</strong>{" "}
-          Laporan, tugas, dan riwayat tindak lanjut dibaca dan ditulis ke
-          database dengan akses sesuai peran akun demo Anda.
+          <strong className="text-ink">Laporan tersimpan aman.</strong>{" "}
+          Laporan, tugas, dan riwayat bantuan tersimpan aman. Setiap peran hanya
+          dapat melihat data yang menjadi tugasnya.
         </p>
       )}
 
@@ -585,7 +585,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
           </div>
 
           <div className="rounded-card bg-surface-subtle p-4">
-            <p className="text-sm font-semibold text-ink">Isi cepat untuk demo</p>
+            <p className="text-sm font-semibold text-ink">Contoh cepat untuk dicoba</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {PRESETS.map((preset) => (
                 <button
@@ -595,7 +595,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                   onClick={() => {
                     setForm(preset.value);
                     setFeedback(
-                      `Contoh “${preset.label}” dimuat. Tekan tombol kirim check-in untuk melihat hasilnya.`,
+                      `Contoh “${preset.label}” sudah terisi. Tekan tombol kirim laporan harian untuk melihat hasilnya.`,
                     );
                   }}
                 >
@@ -680,7 +680,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
           </div>
 
           <fieldset className="space-y-3">
-            <legend className="mb-3 text-sm font-semibold text-ink">Keluhan atau efek samping yang dirasakan</legend>
+            <legend className="mb-3 text-sm font-semibold text-ink">Keluhan setelah minum obat yang dirasakan</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {COMMON_SYMPTOMS.map((symptom) => (
                 <label key={symptom} className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-control border border-border-strong bg-surface px-3 py-2 text-sm text-ink has-checked:border-accent has-checked:bg-accent-subtle">
@@ -786,15 +786,16 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
             {justSubmitted ? (
               <>
                 <span className="animate-check-pop" aria-hidden="true">✓</span>
-                Check-in Terkirim
+                Laporan Terkirim
               </>
             ) : (
-              "Kirim Check-in dan Lihat Hasil"
+              "Kirim Laporan Harian dan Lihat Hasil"
             )}
           </button>
           <p className="text-xs text-ink-muted">
-            Skor risiko adalah alat bantu prioritas tindak lanjut, bukan diagnosis atau
-            prediksi medis. Keputusan pengobatan tetap berada pada tenaga kesehatan.
+            Angka ini hanya membantu menentukan siapa yang perlu dibantu lebih dulu.
+            Ini bukan diagnosis dan bukan ramalan medis. Keputusan pengobatan tetap
+            berada pada tenaga kesehatan.
           </p>
         </form>
 
@@ -802,10 +803,10 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
           <div className="flex gap-3">
             <span className="h-fit shrink-0 rounded-full bg-accent-subtle px-3 py-1 text-xs font-semibold text-accent-hover">Langkah 2</span>
             <div>
-              <h3 className="text-xl font-semibold text-ink">Hasil risiko yang transparan</h3>
+              <h3 className="text-xl font-semibold text-ink">Hasil laporan: seberapa cepat perlu dibantu</h3>
               <p>
-                Setiap poin berasal dari aturan yang dapat dijelaskan, bukan skor kotak
-                hitam.
+                Setiap poin dihitung dengan aturan yang jelas dan alasannya ditampilkan
+                di bawah, agar Anda tahu mengapa hasil ini muncul.
               </p>
             </div>
           </div>
@@ -816,7 +817,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                 <div>
                   <span className="text-sm font-semibold">{LEVEL_LABELS[lastResult.level]}</span>
                   <AnimatedScore score={lastResult.score} level={lastResult.level} />
-                  <span>dari 100 poin sinyal risiko</span>
+                  <span>dari 100 poin kebutuhan bantuan</span>
                 </div>
                 <p className="mt-3">{lastResult.patientMessage}</p>
               </div>
@@ -833,7 +834,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                 </div>
               )}
 
-              <h4 className="font-semibold text-ink">Faktor yang membentuk skor</h4>
+              <h4 className="font-semibold text-ink">Alasan hasil ini</h4>
               {lastResult.factors.length > 0 ? (
                 <ul className="divide-y divide-border-subtle rounded-card border border-border-subtle">
                   {lastResult.factors.map((factor, index) => (
@@ -848,13 +849,13 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                 </ul>
               ) : (
                 <p className="rounded-card bg-surface-subtle p-4 text-sm text-ink-secondary">
-                  Tidak ada faktor risiko yang terdeteksi dari check-in ini. Tetap lanjutkan
+                  Tidak ada alasan khusus yang ditemukan dari laporan ini. Tetap lanjutkan
                   pengobatan dan laporkan perubahan kondisi berikutnya.
                 </p>
               )}
 
               <a className="inline-flex min-h-12 items-center text-sm font-semibold text-accent hover:text-accent-hover" href={showQueue ? "#antrean-tindak-lanjut" : "/login"}>
-                {showQueue ? "Lihat Antrean Tindak Lanjut" : "Ganti Peran untuk Melihat Antrean"}
+                {showQueue ? "Lihat Daftar Bantuan" : "Ganti Peran untuk Melihat Daftar Bantuan"}
               </a>
             </>
           ) : (
@@ -862,17 +863,17 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
               <div className="hidden" aria-hidden="true">
                 ?
               </div>
-              <h4 className="font-semibold text-ink">Belum ada check-in baru</h4>
+              <h4 className="font-semibold text-ink">Belum ada laporan harian baru</h4>
               <p>
-                Gunakan salah satu contoh cepat atau isi formulir, lalu kirim check-in.
-                Hasilnya akan menunjukkan level risiko, faktor penyebab, dan apakah laporan
-                perlu masuk antrean {terms.companion}.
+                Gunakan salah satu contoh cepat atau isi laporan di samping, lalu kirim laporan harian.
+                Hasilnya akan menunjukkan seberapa cepat Anda perlu dibantu, alasan-alasannya,
+                dan apakah laporan perlu diteruskan kepada {terms.companion}.
               </p>
               <ul className="mt-3 list-disc space-y-1 pl-5">
-                <li>0 sampai 24 poin: risiko rendah</li>
-                <li>25 sampai 54 poin: risiko sedang</li>
-                <li>55 sampai 100 poin: risiko tinggi</li>
-                <li>Tanda bahaya selalu diprioritaskan untuk penilaian segera</li>
+                <li>0 sampai 24 poin: kebutuhan bantuan rendah</li>
+                <li>25 sampai 54 poin: kebutuhan bantuan sedang</li>
+                <li>55 sampai 100 poin: kebutuhan bantuan tinggi, perlu segera dibantu</li>
+                <li>Tanda bahaya selalu didahulukan untuk dinilai segera</li>
               </ul>
             </div>
           )}
@@ -891,12 +892,12 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                 {isPmo
                   ? "Anda hanya melihat laporan pasien yang Anda dampingi. Catat bantuan yang sudah diberikan, lalu tandai tugas selesai. Semua data berikut adalah data contoh."
                   : isPetugas
-                    ? "Seluruh tugas wilayah terurut dari skor risiko tertinggi dan laporan yang lebih dulu masuk, agar kunjungan dan konseling diprioritaskan ke pasien yang paling membutuhkan. Semua pasien berikut adalah data contoh."
-                    : "Tugas terbuka diurutkan dari risiko tertinggi dan laporan yang lebih dulu masuk. Semua pasien berikut adalah data contoh."}
+                    ? "Seluruh tugas wilayah diurutkan dari pasien yang paling membutuhkan bantuan dan laporan yang lebih dulu masuk, agar kunjungan dan pendampingan didahulukan untuk yang paling membutuhkan. Semua pasien berikut adalah data contoh."
+                    : "Tugas yang belum selesai diurutkan dari pasien yang paling membutuhkan bantuan dan laporan yang lebih dulu masuk. Semua pasien berikut adalah data contoh."}
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-6" aria-label={isPetugas ? "Ringkasan prioritas wilayah" : "Ringkasan antrean"}>
+          <div className="flex flex-wrap gap-6" aria-label={isPetugas ? "Ringkasan pasien yang perlu dibantu" : "Ringkasan daftar bantuan"}>
             {isPetugas ? (
               <>
                 <div>
@@ -905,11 +906,11 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                 </div>
                 <div>
                   <strong className="block font-mono text-3xl font-bold tabular-nums text-ink">{highCount}</strong>
-                  <span className="text-xs text-ink-muted">risiko tinggi terbuka</span>
+                  <span className="text-xs text-ink-muted">perlu segera dibantu</span>
                 </div>
                 <div>
                   <strong className="block font-mono text-3xl font-bold tabular-nums text-error">{dangerCount}</strong>
-                  <span className="text-xs text-ink-muted">eskalasi tanda bahaya</span>
+                  <span className="text-xs text-ink-muted">tanda bahaya perlu segera ditangani</span>
                 </div>
                 <div>
                   <strong className="block font-mono text-3xl font-bold tabular-nums text-ink">{completedCount}</strong>
@@ -924,7 +925,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                 </div>
                 <div>
                   <strong className="block font-mono text-3xl font-bold tabular-nums text-ink">{highCount}</strong>
-                  <span className="text-xs text-ink-muted">risiko tinggi</span>
+                  <span className="text-xs text-ink-muted">perlu segera dibantu</span>
                 </div>
                 <div>
                   <strong className="block font-mono text-3xl font-bold tabular-nums text-ink">{completedCount}</strong>
@@ -994,7 +995,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
           </div>
         ) : null}
 
-        <div className="flex flex-wrap gap-2" aria-label="Filter antrean">
+        <div className="flex flex-wrap gap-2" aria-label="Pilihan saringan daftar bantuan">
           {(
             [
               ["semua", "Semua"],
@@ -1015,14 +1016,14 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
         </div>
 
         {isPetugas ? (
-          <div className="flex flex-wrap items-center gap-2" aria-label="Filter risiko dan tanda bahaya">
-            <span className="text-sm font-semibold text-ink">Saring prioritas:</span>
+          <div className="flex flex-wrap items-center gap-2" aria-label="Saring kebutuhan bantuan dan tanda bahaya">
+            <span className="text-sm font-semibold text-ink">Tampilkan:</span>
             {(
               [
-                ["semua", "Semua risiko"],
-                ["tinggi", "Risiko tinggi"],
-                ["sedang", "Risiko sedang"],
-                ["rendah", "Risiko rendah"],
+                ["semua", "Semua kebutuhan bantuan"],
+                ["tinggi", "Perlu segera dibantu"],
+                ["sedang", "Kebutuhan bantuan sedang"],
+                ["rendah", "Kebutuhan bantuan rendah"],
                 ["tanda-bahaya", "Tanda bahaya"],
               ] as Array<[OfficerFilter, string]>
             ).map(([value, label]) => (
@@ -1040,7 +1041,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
         ) : null}
 
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <div className="space-y-2" aria-label="Daftar tugas tindak lanjut">
+          <div className="space-y-2" aria-label="Daftar tugas bantuan">
             {visibleTasks.length > 0 ? (
               visibleTasks.map((task) => (
                 <button
@@ -1066,7 +1067,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                     </span>
                     {hasDanger(task) ? (
                       <span className="animate-danger-once inline-block rounded-full border border-error bg-error-bg px-2.5 py-1 text-xs font-semibold text-error">
-                        {isPetugas ? "Eskalasi tanda bahaya" : "Tanda bahaya, hubungi petugas"}
+                        ▲ {isPetugas ? "Tanda bahaya, segera ditangani" : "Tanda bahaya, hubungi petugas"}
                       </span>
                     ) : null}
                   </span>
@@ -1074,18 +1075,18 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
               ))
             ) : (
               <div className="animate-fade rounded-card border border-dashed border-border-strong bg-surface-subtle p-6 text-center">
-                <p className="font-semibold text-ink">Antrean tenang untuk filter ini</p>
+                <p className="font-semibold text-ink">Tidak ada tugas untuk pilihan ini</p>
                 <p className="mt-1 text-sm text-ink-secondary">
                   {isPmo
-                    ? "Belum ada tugas pasien dampingan yang cocok. Laporan baru akan muncul di sini begitu pasien mengirim check-in."
-                    : "Belum ada tugas yang cocok. Laporan berisiko dari pasien akan muncul di sini untuk ditindaklanjuti."}
+                    ? "Belum ada tugas pasien dampingan yang cocok. Laporan baru akan muncul di sini begitu pasien mengirim laporan harian."
+                    : "Belum ada tugas yang cocok. Laporan pasien yang membutuhkan bantuan akan muncul di sini untuk ditindaklanjuti."}
                 </p>
               </div>
             )}
           </div>
 
           {selectedTask ? (
-            <article key={selectedTask.id} className="animate-fade space-y-5 rounded-card border border-border-subtle p-5" aria-label="Detail tugas terpilih">
+            <article key={selectedTask.id} className="animate-fade space-y-5 rounded-card border border-border-subtle p-5" aria-label="Isi tugas terpilih">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold text-ink-muted">{selectedTask.patientCode} · data contoh</p>
@@ -1103,7 +1104,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                 <div className="rounded-card border border-error bg-error-bg p-4 text-sm text-ink" role="alert">
                   <strong>
                     {isPetugas
-                      ? "Eskalasi tanda bahaya, nilai segera."
+                      ? "Tanda bahaya perlu segera ditangani dan dinilai."
                       : "Tanda bahaya, segera hubungi petugas TB atau fasilitas kesehatan."}
                   </strong>
                   {selectedTask.risk.dangerSymptoms.length > 0 ? (
@@ -1121,13 +1122,13 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
 
               <div className="space-y-2 text-sm text-ink-secondary">
                 <h5 className="font-semibold text-ink">
-                  {isPmo ? "Laporan pasien dampingan" : isPetugas ? "Detail laporan pasien" : "Ringkasan laporan"}
+                  {isPmo ? "Laporan pasien dampingan" : isPetugas ? "Isi laporan pasien" : "Ringkasan laporan"}
                 </h5>
                 <p>{selectedTask.summary}</p>
               </div>
 
               <div className="space-y-2 text-sm text-ink-secondary">
-                <h5 className="font-semibold text-ink">Alasan prioritas</h5>
+                <h5 className="font-semibold text-ink">Mengapa pasien ini perlu dibantu</h5>
                 {selectedTask.risk.factors.length > 0 ? (
                   <ul className="divide-y divide-border-subtle">
                     {selectedTask.risk.factors.map((factor) => (
@@ -1138,7 +1139,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                     ))}
                   </ul>
                 ) : (
-                  <p>Tidak ada faktor risiko khusus pada laporan ini.</p>
+                  <p>Tidak ada alasan khusus pada laporan ini.</p>
                 )}
                 <p className="rounded-control bg-accent-subtle p-3 text-ink-secondary">{selectedTask.risk.recommendedAction}</p>
               </div>
@@ -1152,7 +1153,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                   onChange={(event) => setNoteDraft(event.target.value)}
                   className="mt-1.5 block w-full rounded-control border border-border-strong bg-surface px-3 py-2.5 font-normal text-ink placeholder:text-ink-muted focus:border-accent" placeholder={
                     isPmo
-                      ? "Contoh: Sudah mengingatkan dosis pagi dan pasien mengonfirmasi sudah minum obat."
+                      ? "Contoh: Sudah mengingatkan dosis pagi dan pasien memberi tahu sudah minum obat."
                       : "Contoh: Sudah menghubungi pasien dan menyepakati langkah berikutnya."
                   }
                 />
@@ -1183,7 +1184,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                           : event.eventType === "catatan"
                             ? "Tindak lanjut dicatat"
                             : event.eventType === "selesai"
-                              ? "Lingkar tindak lanjut tertutup"
+                              ? "Bantuan selesai dan tercatat"
                               : "Tugas dibuka kembali"}
                       </strong>
                       <span className="block text-ink-secondary">{event.note}</span>
@@ -1208,13 +1209,13 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                         {selectedTask.followUpNote ||
                           (isPmo
                             ? "Belum ada catatan bantuan dari Anda."
-                            : "Belum ada catatan dari pendamping/petugas.")}
+                            : "Belum ada catatan dari pendamping atau petugas.")}
                       </span>
                     </li>
                     <li>
                       <strong>
                         {selectedTask.status === "selesai"
-                          ? "Lingkar tindak lanjut tertutup"
+                          ? "Bantuan selesai dan tercatat"
                           : "Belum selesai"}
                       </strong>
                       <span className="block text-ink-secondary">

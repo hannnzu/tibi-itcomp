@@ -4,14 +4,14 @@ import { ROLES, ROLE_STYLES } from "@/lib/roles";
 const STATS = [
   {
     value: "1,09 juta",
-    label: "estimasi kasus TB di Indonesia",
+    label: "perkiraan jumlah kasus TB di Indonesia",
     source: "Dirujuk Kemenkes ke Global Tuberculosis Report 2024. Indonesia disebut peringkat kedua dunia.",
     href: "https://kemkes.go.id/id/menkes-dan-mendagri-tegaskan-komitmen-percepatan-eliminasi-tuberkulosis-tbc-dengan-dukungan-pemerintah-daerah",
   },
   {
     value: "125 ribu",
-    label: "estimasi kematian akibat TB per tahun",
-    source: "Angka yang dirujuk Kemenkes ke Global Tuberculosis Report 2024, bukan data tahun 2025.",
+    label: "perkiraan kematian akibat TB per tahun",
+    source: "Angka yang dirujuk Kemenkes ke Global Tuberculosis Report 2024, bukan catatan tahun 2025.",
     href: "https://kemkes.go.id/id/menkes-dan-mendagri-tegaskan-komitmen-percepatan-eliminasi-tuberkulosis-tbc-dengan-dukungan-pemerintah-daerah",
   },
   {
@@ -23,29 +23,29 @@ const STATS = [
 ];
 
 const STEPS = [
-  ["Pasien mengisi check-in", "Dosis, sisa OAT, jadwal kontrol, keluhan, dan hambatan dilaporkan dengan bahasa sederhana."],
-  ["Sistem menjelaskan risiko", "Aturan transparan mengubah laporan menjadi level risiko beserta faktor penyebabnya."],
-  ["Keluhan diarahkan", "Tanda bahaya diprioritaskan untuk segera menghubungi petugas atau fasilitas kesehatan."],
-  ["Petugas menutup tindak lanjut", "PMO/petugas menerima antrean prioritas, mencatat tindakan, lalu menandai tugas selesai."],
+  ["Pasien mengisi laporan harian", "Dosis, sisa obat anti-TB (OAT), jadwal kontrol, keluhan, dan hambatan dilaporkan dengan bahasa sederhana."],
+  ["Alasan kebutuhan bantuan ditampilkan", "Aturan yang jelas mengubah laporan menjadi tingkat kebutuhan bantuan beserta alasan-alasannya."],
+  ["Keluhan penting tidak menunggu", "Tanda bahaya diarahkan untuk segera menghubungi petugas atau fasilitas kesehatan."],
+  ["Bantuan dicatat sampai selesai", "PMO atau petugas menerima daftar pasien yang perlu dibantu lebih dulu, mencatat tindakan, lalu menandai tugas selesai."],
 ];
 
 const USERS = [
-  ["Pasien TB", "Melaporkan dosis dan hambatan tanpa menunggu jadwal kontrol. Mode diskret mengurangi risiko stigma."],
-  ["PMO dan keluarga", "Melihat siapa yang membutuhkan perhatian lebih dulu dan mencatat bantuan yang sudah diberikan."],
-  ["Petugas TB", "Memprioritaskan pasien berisiko dan memastikan tidak ada laporan yang hilang tanpa penutup."],
+  ["Pasien TB", "Melaporkan dosis dan hambatan tanpa menunggu jadwal kontrol. Mode privasi membantu mengurangi rasa khawatir diketahui orang lain."],
+  ["PMO (Pengawas Minum Obat) dan keluarga", "Melihat siapa yang membutuhkan perhatian lebih dulu dan mencatat bantuan yang sudah diberikan."],
+  ["Petugas TB", "Mendahulukan pasien yang paling membutuhkan bantuan dan memastikan setiap laporan ditindaklanjuti sampai selesai."],
 ];
 
 const EDUCATION = [
-  ["Mengapa pengobatan harus tuntas?", "Gejala dapat membaik sebelum pengobatan selesai. Berhenti terlalu dini meningkatkan risiko kegagalan terapi, kekambuhan, penularan berlanjut, dan resistansi obat."],
-  ["Bila efek samping muncul", "Catat keluhan dan tingkat gangguannya, lalu hubungi PMO, petugas TB, apoteker, atau fasilitas kesehatan. Jangan mengubah atau menghentikan dosis sendiri."],
-  ["Peran PMO", "Pengawas Minum Obat membantu mengingatkan, mengamati, memberi dukungan, dan menghubungkan pasien dengan petugas saat muncul hambatan."],
-  ["Privasi dan stigma", "Mode diskret menyamarkan istilah TB, OAT, dan PMO pada tampilan pasien agar layar lebih aman bila terlihat orang lain."],
+  ["Mengapa pengobatan harus tuntas?", "Gejala dapat membaik sebelum pengobatan selesai. Berhenti terlalu dini dapat membuat pengobatan gagal, penyakit kambuh, penularan berlanjut, dan obat menjadi tidak mempan (resistansi obat)."],
+  ["Bila keluhan setelah minum obat muncul", "Catat keluhan dan tingkat gangguannya, lalu hubungi PMO, petugas TB, apoteker, atau fasilitas kesehatan. Jangan mengubah atau menghentikan dosis sendiri."],
+  ["Peran PMO", "PMO (Pengawas Minum Obat) membantu mengingatkan, mengamati, memberi dukungan, dan menghubungkan pasien dengan petugas saat muncul hambatan."],
+  ["Privasi pasien", "Mode privasi menyembunyikan istilah TB, OAT, dan PMO pada tampilan pasien agar layar lebih aman bila terlihat orang lain."],
 ];
 
 const NAV = [
   ["#masalah", "Masalah"],
   ["#cara-kerja", "Cara Kerja"],
-  ["/login", "Masuk Demo"],
+  ["/login", "Coba Contohnya"],
   ["#edukasi", "Edukasi"],
   ["#sumber", "Sumber"],
 ];
@@ -79,7 +79,7 @@ export default function Home() {
             ))}
           </nav>
           <a href="/login" className="flex h-12 shrink-0 items-center rounded-control bg-accent px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-hover active:scale-[0.98] motion-reduce:transition-none">
-            Masuk Demo
+            Coba Contohnya
           </a>
         </div>
       </header>
@@ -91,34 +91,34 @@ export default function Home() {
               Ketahui pasien kesulitan sebelum ia hilang kontak.
             </h1>
             <p className="animate-rise mt-6 max-w-[58ch] text-lg leading-relaxed text-ink-secondary" style={{ animationDelay: "90ms" }}>
-              Tibi membantu pasien TB melaporkan dosis, efek samping, dan hambatan sejak dini.
-              Laporan berisiko menjadi antrean tindak lanjut PMO/petugas yang dicatat sampai selesai.
+              Tibi membantu pasien TB (tuberkulosis) melaporkan dosis obat, keluhan setelah minum obat, dan hambatan sejak dini.
+              Laporan yang membutuhkan bantuan menjadi tugas bagi PMO (Pengawas Minum Obat) atau petugas dan dicatat sampai selesai.
             </p>
             <div className="animate-rise mt-8 flex flex-wrap gap-3" style={{ animationDelay: "180ms" }}>
               <a href="/login" className="flex h-12 items-center rounded-control bg-accent px-5 font-semibold text-white transition-colors duration-150 hover:bg-accent-hover active:scale-[0.98] motion-reduce:transition-none">
-                Pilih Peran Demo
+                Pilih Peran Contoh
               </a>
               <a href="#cara-kerja" className="flex h-12 items-center rounded-control border border-border-strong bg-surface px-5 font-semibold text-ink transition-colors duration-150 hover:bg-surface-subtle">
                 Lihat Cara Kerja
               </a>
             </div>
             <ul className="mt-7 flex flex-wrap gap-2 text-sm text-ink-secondary" aria-label="Fitur utama">
-              {["Risiko transparan", "Triase efek samping", "Tindak lanjut tercatat", "Mode diskret"].map((item) => (
+              {["Alasan bantuan jelas", "Keluhan penting didahulukan", "Bantuan tercatat sampai selesai", "Mode privasi"].map((item) => (
                 <li key={item} className="rounded-full border border-border-subtle bg-surface px-3 py-1.5">{item}</li>
               ))}
             </ul>
           </div>
 
           <div className="animate-rise rounded-panel border border-border-subtle bg-surface p-6 shadow-[0_18px_40px_-24px_rgb(15_23_42/0.35)] transition duration-300 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0" style={{ animationDelay: "140ms" }} aria-label="Contoh alur pendampingan">
-            <p className="text-sm font-semibold text-ink-secondary">Contoh laporan check-in</p>
+            <p className="text-sm font-semibold text-ink-secondary">Contoh laporan harian</p>
             <p className="mt-2 text-xl font-semibold text-ink">Dosis terlewat dan mual mengganggu</p>
             <p className="mt-1 text-sm text-ink-secondary">Pasien merasa sudah sembuh dan mulai ragu melanjutkan pengobatan.</p>
             <div className="mt-5 flex items-center justify-between border-t border-border-subtle pt-4">
-              <span className="rounded-full bg-error-bg px-3 py-1 text-xs font-semibold text-error">Risiko tinggi</span>
+              <span className="rounded-full bg-error-bg px-3 py-1 text-xs font-semibold text-error">Perlu segera dibantu</span>
               <strong className="font-mono text-3xl font-bold tabular-nums text-ink">94<span className="text-sm font-medium text-ink-muted">/100</span></strong>
             </div>
             <div className="mt-5 rounded-card bg-accent-subtle p-4">
-              <p className="text-sm font-semibold text-accent-hover">Tugas PMO/petugas</p>
+              <p className="text-sm font-semibold text-accent-hover">Tugas PMO atau petugas</p>
               <p className="mt-1 font-semibold text-ink">Hubungi pasien hari ini</p>
               <p className="mt-1 text-sm text-ink-secondary">Gali hambatan, arahkan konsultasi efek samping, lalu catat hasilnya.</p>
             </div>
@@ -128,9 +128,9 @@ export default function Home() {
 
         <section id="masalah" className="border-t border-border-subtle bg-surface">
           <div className="mx-auto max-w-[1200px] px-4 py-16 sm:py-20 sm:px-6" data-reveal>
-            <SectionHeading title="Pengobatan enam bulan membutuhkan pendampingan yang peka sinyal">
-              Pasien TB sensitif obat dapat berhenti ketika gejala membaik, efek samping muncul, stigma terasa,
-              transportasi sulit, atau pengawasan PMO melemah. Pengingat saja tidak menjawab semua pemicu itu.
+            <SectionHeading title="Pengobatan enam bulan membutuhkan pendampingan yang peka terhadap kesulitan pasien">
+              Pasien TB yang obatnya masih mempan dapat berhenti ketika gejala membaik, keluhan setelah minum obat muncul, rasa khawatir diketahui orang lain terasa,
+              transportasi sulit, atau pengawasan PMO melemah. Pengingat saja tidak menjawab semua penyebab itu.
             </SectionHeading>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {STATS.map((stat) => (
@@ -149,19 +149,19 @@ export default function Home() {
                 <h3 className="text-xl font-semibold text-ink">Pengingat biasa berhenti di notifikasi</h3>
                 <ul className="mt-4 list-disc space-y-2 pl-5 text-ink-secondary">
                   <li>Tidak menggali alasan dosis terlewat</li>
-                  <li>Efek samping tidak terstruktur</li>
-                  <li>Petugas tidak tahu siapa harus diprioritaskan</li>
+                  <li>Keluhan setelah minum obat tidak tercatat rapi</li>
+                  <li>Petugas tidak tahu siapa yang harus dibantu lebih dulu</li>
                   <li>Tidak ada bukti tindak lanjut selesai</li>
                 </ul>
               </article>
               <article className="rounded-card border border-accent bg-accent-subtle p-6">
                 <h3 className="text-xl font-semibold text-ink">Tibi memastikan ada manusia yang menindaklanjuti</h3>
                 <ul className="mt-4 list-disc space-y-2 pl-5 text-ink-secondary">
-                  <li>Skor risiko rule-based dengan alasan yang terbuka</li>
-                  <li>Triase keluhan dan tanda bahaya</li>
-                  <li>Antrean PMO/petugas berdasarkan prioritas</li>
-                  <li>Catatan tindakan sampai tugas ditutup</li>
-                  <li>Mode diskret untuk mengurangi risiko stigma</li>
+                  <li>Tingkat kebutuhan bantuan dihitung dengan aturan yang jelas dan alasannya ditampilkan</li>
+                  <li>Keluhan dan tanda bahaya dipilah agar yang penting segera ditangani</li>
+                  <li>Daftar tugas PMO dan petugas diurutkan dari yang paling membutuhkan bantuan</li>
+                  <li>Catatan bantuan sampai tugas selesai</li>
+                  <li>Mode privasi untuk mengurangi rasa khawatir diketahui orang lain</li>
                 </ul>
               </article>
             </div>
@@ -193,10 +193,10 @@ export default function Home() {
 
         <section id="demo" className="border-y border-border-subtle bg-surface-subtle">
           <div className="mx-auto max-w-[1200px] px-4 py-16 sm:py-20 sm:px-6" data-reveal>
-            <SectionHeading title="Masuk demo sesuai peran Anda">
-              Masuk dengan akun demo yang ditampilkan di halaman login. Pasien mengisi
-              check-in dan melihat hasil risiko, PMO mencatat tindak lanjut, petugas
-              memprioritaskan antrean berdasarkan risiko.
+            <SectionHeading title="Coba contohnya sesuai peran Anda">
+              Masuk dengan akun contoh yang ditampilkan di halaman masuk. Pasien mengisi
+              laporan harian dan melihat seberapa cepat ia perlu dibantu, PMO mencatat bantuan,
+              dan petugas mendahulukan pasien yang paling membutuhkan bantuan.
             </SectionHeading>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {ROLES.map((role) => (
@@ -208,7 +208,7 @@ export default function Home() {
               ))}
             </div>
             <a href="/login" className="mt-6 inline-flex h-12 items-center rounded-control bg-accent px-5 font-semibold text-white transition-colors duration-150 hover:bg-accent-hover active:scale-[0.98] motion-reduce:transition-none">
-              Pilih Peran Demo
+              Pilih Peran Contoh
             </a>
           </div>
         </section>
@@ -226,8 +226,8 @@ export default function Home() {
           <div className="mt-4 rounded-card border border-warning bg-warning-bg p-6" role="note">
             <strong className="text-ink">Batas keamanan Tibi</strong>
             <p className="mt-2 text-sm text-ink-secondary">
-              Tibi adalah alat bantu pendampingan dan prioritas tindak lanjut, bukan alat diagnosis dan bukan
-              pengganti dokter, apoteker, atau petugas TB. Skor risiko bukan prediksi klinis. Keluhan berat
+              Tibi adalah alat bantu pendampingan untuk menentukan siapa yang perlu dibantu lebih dulu, bukan alat diagnosis dan bukan
+              pengganti dokter, apoteker, atau petugas TB. Angka kebutuhan bantuan bukan ramalan medis. Keluhan berat
               atau tanda bahaya harus segera dinilai oleh fasilitas kesehatan.
             </p>
           </div>
@@ -235,11 +235,11 @@ export default function Home() {
 
         <section id="sumber" className="border-t border-border-subtle bg-surface">
           <div className="mx-auto max-w-[1200px] px-4 py-16 sm:py-20 sm:px-6" data-reveal>
-            <SectionHeading title="Angka diberi label, data demo dinyatakan sebagai data contoh" />
+            <SectionHeading title="Angka diberi keterangan, data contoh dinyatakan dengan jelas" />
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               <article className="rounded-card border border-border-subtle p-6">
-                <h3 className="font-semibold text-ink">Statistik TB Indonesia</h3>
-                <p className="mt-2 text-sm text-ink-secondary">Estimasi 1,09 juta kasus dan 125 ribu kematian per tahun dirujuk Kemenkes ke Global Tuberculosis Report 2024.</p>
+                <h3 className="font-semibold text-ink">Angka TB Indonesia</h3>
+                <p className="mt-2 text-sm text-ink-secondary">Perkiraan 1,09 juta kasus dan 125 ribu kematian per tahun dirujuk Kemenkes ke Global Tuberculosis Report 2024.</p>
                 <a className="mt-3 inline-flex min-h-12 items-center text-sm font-semibold text-accent hover:text-accent-hover" target="_blank" rel="noreferrer" href="https://kemkes.go.id/id/menkes-dan-mendagri-tegaskan-komitmen-percepatan-eliminasi-tuberkulosis-tbc-dengan-dukungan-pemerintah-daerah">Baca Sumber Kemenkes</a>
               </article>
               <article className="rounded-card border border-border-subtle p-6">
@@ -248,8 +248,8 @@ export default function Home() {
                 <a className="mt-3 inline-flex min-h-12 items-center text-sm font-semibold text-accent hover:text-accent-hover" target="_blank" rel="noreferrer" href="https://kemkes.go.id/id/profil-kesehatan-indonesia-2024">Baca Profil Kesehatan 2024</a>
               </article>
               <article className="rounded-card border border-border-subtle p-6">
-                <h3 className="font-semibold text-ink">Data pada demo</h3>
-                <p className="mt-2 text-sm text-ink-secondary">Nama pasien, laporan, skor, dan catatan adalah data contoh. Demo belum terhubung ke SITB, WhatsApp, database produksi, atau fasilitas kesehatan.</p>
+                <h3 className="font-semibold text-ink">Data pada contoh lomba ini</h3>
+                <p className="mt-2 text-sm text-ink-secondary">Nama pasien, laporan, angka, dan catatan adalah data contoh untuk lomba, bukan pasien nyata. Contoh ini belum terhubung ke WhatsApp atau fasilitas kesehatan.</p>
               </article>
             </div>
           </div>
