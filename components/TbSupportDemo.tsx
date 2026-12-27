@@ -133,7 +133,9 @@ function sortTasks(tasks: FollowUpTask[]): FollowUpTask[] {
       return levelWeight[b.risk.level] - levelWeight[a.risk.level];
     }
     if (a.risk.score !== b.risk.score) return b.risk.score - a.risk.score;
-    return a.createdAt - b.createdAt;
+    // Kebutuhan sama: laporan terbaru didahulukan agar tugas yang baru
+    // masuk tidak tertutup tugas lama dengan angka yang sama.
+    return b.createdAt - a.createdAt;
   });
 }
 
@@ -314,6 +316,12 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
   const visibleTasks = scopedTasks.filter((task) => {
     if (queueFilter === "terbuka" && task.status === "selesai") return false;
     if (queueFilter === "selesai" && task.status !== "selesai") return false;
+    // Saringan kebutuhan bantuan dan tanda bahaya memakai definisi yang
+    // sama dengan kartu ringkasan petugas: hanya tugas yang masih perlu
+    // ditangani. Tugas selesai dilihat lewat saringan Selesai.
+    if (isPetugas && officerFilter !== "semua" && task.status === "selesai") {
+      return false;
+    }
     if (isPetugas && officerFilter === "tanda-bahaya") return hasDanger(task);
     if (isPetugas && officerFilter !== "semua") {
       return task.risk.level === officerFilter;
@@ -892,8 +900,8 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                 {isPmo
                   ? "Anda hanya melihat laporan pasien yang Anda dampingi. Catat bantuan yang sudah diberikan, lalu tandai tugas selesai. Semua data berikut adalah data contoh."
                   : isPetugas
-                    ? "Seluruh tugas wilayah diurutkan dari pasien yang paling membutuhkan bantuan dan laporan yang lebih dulu masuk, agar kunjungan dan pendampingan didahulukan untuk yang paling membutuhkan. Semua pasien berikut adalah data contoh."
-                    : "Tugas yang belum selesai diurutkan dari pasien yang paling membutuhkan bantuan dan laporan yang lebih dulu masuk. Semua pasien berikut adalah data contoh."}
+                    ? "Seluruh tugas yang belum selesai diurutkan dari pasien yang paling membutuhkan bantuan, dan laporan terbaru didahulukan bila kebutuhannya sama, agar kunjungan dan pendampingan didahulukan untuk yang paling membutuhkan. Semua pasien berikut adalah data contoh."
+                    : "Tugas yang belum selesai diurutkan dari pasien yang paling membutuhkan bantuan, dan laporan terbaru didahulukan bila kebutuhannya sama. Semua pasien berikut adalah data contoh."}
               </p>
             </div>
           </div>
@@ -906,11 +914,11 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                 </div>
                 <div>
                   <strong className="block font-mono text-3xl font-bold tabular-nums text-ink">{highCount}</strong>
-                  <span className="text-xs text-ink-muted">perlu segera dibantu</span>
+                  <span className="text-xs text-ink-muted">perlu segera dibantu, belum selesai</span>
                 </div>
                 <div>
                   <strong className="block font-mono text-3xl font-bold tabular-nums text-error">{dangerCount}</strong>
-                  <span className="text-xs text-ink-muted">tanda bahaya perlu segera ditangani</span>
+                  <span className="text-xs text-ink-muted">tanda bahaya, belum selesai</span>
                 </div>
                 <div>
                   <strong className="block font-mono text-3xl font-bold tabular-nums text-ink">{completedCount}</strong>
@@ -950,7 +958,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                     {companionLatest.treatmentLabel}
                   </p>
                   <p className="mt-1 text-sm text-ink-secondary">
-                    Status tugas terakhir: {STATUS_LABELS[companionLatest.status]}.
+                    Status tugas terakhir ({companionLatest.createdAtLabel}): {STATUS_LABELS[companionLatest.status]}.
                   </p>
                   <h5 className="mt-3 text-sm font-semibold text-ink">
                     Kepatuhan dari laporan terakhir
@@ -1008,7 +1016,12 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
               type="button"
               aria-pressed={queueFilter === value}
               className={`flex min-h-12 items-center rounded-control border px-4 text-sm font-semibold transition-colors duration-150 ${queueFilter === value ? "border-accent bg-accent text-white" : "border-border-strong bg-surface text-ink-secondary hover:bg-surface-subtle"}`}
-              onClick={() => setQueueFilter(value)}
+              onClick={() => {
+                setQueueFilter(value);
+                // Saringan kebutuhan bantuan hanya untuk tugas yang belum
+                // selesai, jadi pilihan Selesai mengembalikannya ke semua.
+                if (value === "selesai") setOfficerFilter("semua");
+              }}
             >
               {label}
             </button>
@@ -1032,11 +1045,17 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
                 type="button"
                 aria-pressed={officerFilter === value}
                 className={`flex min-h-12 items-center rounded-control border px-4 text-sm font-semibold transition-colors duration-150 ${officerFilter === value ? "border-accent bg-accent text-white" : "border-border-strong bg-surface text-ink-secondary hover:bg-surface-subtle"}`}
-                onClick={() => setOfficerFilter(value)}
+                onClick={() => {
+                  setOfficerFilter(value);
+                  if (value !== "semua") setQueueFilter("terbuka");
+                }}
               >
                 {label}
               </button>
             ))}
+            <span className="text-xs text-ink-muted">
+              Saringan ini hanya menampilkan tugas yang belum selesai.
+            </span>
           </div>
         ) : null}
 
