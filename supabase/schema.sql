@@ -47,7 +47,7 @@ create table if not exists public.checkins (
   dose_status text not null check (dose_status in ('sudah', 'belum', 'terlewat')),
   missed_doses_last_7_days int not null default 0 check (missed_doses_last_7_days >= 0),
   medicine_days_left int not null check (medicine_days_left >= 0),
-  days_until_control int not null check (days_until_control >= 0),
+  days_until_control int not null check (days_until_control between -30 and 60),
   symptoms text[] not null default '{}',
   disturbance_level int not null check (disturbance_level between 0 and 3),
   barriers text[] not null default '{}',
@@ -62,6 +62,46 @@ create table if not exists public.checkins (
   summary text not null,
   created_at timestamptz not null default now()
 );
+
+-- Migrasi rentang kontrol untuk database yang sudah hidup: nilai negatif
+-- berarti jadwal kontrol sudah terlewat. Blok ini idempoten dan tidak
+-- mengasumsikan nama constraint lama; ia membaca katalog pg_constraint.
+do $$
+declare
+  old_constraint text;
+begin
+  for old_constraint in
+    select con.conname
+    from pg_constraint con
+    join pg_class rel on rel.oid = con.conrelid
+    join pg_namespace nsp on nsp.oid = rel.relnamespace
+    where nsp.nspname = 'public'
+      and rel.relname = 'checkins'
+      and con.contype = 'c'
+      and pg_get_constraintdef(con.oid) ilike '%days_until_control%'
+      and con.conname <> 'checkins_days_until_control_range'
+  loop
+    execute format(
+      'alter table public.checkins drop constraint %I',
+      old_constraint
+    );
+  end loop;
+
+  if not exists (
+    select 1
+    from pg_constraint con
+    join pg_class rel on rel.oid = con.conrelid
+    join pg_namespace nsp on nsp.oid = rel.relnamespace
+    where nsp.nspname = 'public'
+      and rel.relname = 'checkins'
+      and con.conname = 'checkins_days_until_control_range'
+  ) then
+    alter table public.checkins
+      add constraint checkins_days_until_control_range
+      check (days_until_control between -30 and 60);
+  end if;
+end
+$$;
 
 create table if not exists public.followup_tasks (
   id uuid primary key default gen_random_uuid(),

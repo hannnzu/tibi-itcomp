@@ -81,4 +81,27 @@ assert.equal(capped.score, 100);
 assert.equal(capped.level, "tinggi");
 assert.equal(capped.triageLevel, "segera");
 
-console.log("Risk logic tests passed: rendah, sedang, tinggi, tanda bahaya, dan batas skor 100.");
+
+const overdueControl = assessRisk({ ...base, daysUntilControl: -1 });
+assert.equal(overdueControl.score, 16);
+assert.equal(overdueControl.level, "rendah");
+assert.equal(overdueControl.needsFollowUp, false);
+assert.ok(
+  overdueControl.factors.some((factor) => factor.id === "control-overdue"),
+);
+
+const overdueControlLimit = assessRisk({ ...base, daysUntilControl: -30 });
+assert.equal(overdueControlLimit.score, 16);
+assert.ok(
+  overdueControlLimit.factors.some(
+    (factor) => factor.id === "control-overdue" && /terlewat 30 hari/.test(factor.label),
+  ),
+);
+
+const lowDoseNotTakenYet = assessRisk({ ...base, doseStatus: "belum" });
+assert.equal(lowDoseNotTakenYet.score, 8);
+assert.equal(lowDoseNotTakenYet.level, "rendah");
+assert.equal(lowDoseNotTakenYet.triageLevel, "rutin");
+assert.equal(lowDoseNotTakenYet.needsFollowUp, true);
+
+console.log("Risk logic tests passed: rendah, sedang, tinggi, tanda bahaya, batas skor 100, kontrol terlewat negatif, dan risiko rendah dosis belum diminum.");

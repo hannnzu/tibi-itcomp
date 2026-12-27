@@ -16,9 +16,9 @@ import type {
  * sumber data utama: pasien, check-in, tugas, dan riwayat event dibaca
  * dan ditulis di sana saat masuk dengan akun demo.
  *
- * - Supabase belum terkonfigurasi, belum masuk, atau query gagal: fungsi
- *   mengembalikan null/false dan komponen memakai data lokal cadangan
- *   dengan penanda yang jujur di UI.
+ * - Supabase belum terkonfigurasi, belum masuk, atau query gagal: hasil
+ *   penulisan terstruktur membedakan mode lokal yang disengaja dari
+ *   kegagalan simpan, agar UI tidak pernah mengklaim berhasil palsu.
  * - Catatan dan perubahan status juga menulis baris followup_events agar
  *   riwayat closed-loop permanen.
  *
@@ -69,6 +69,24 @@ interface FollowUpTaskRow {
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export type RemoteSaveResult =
+  | { status: "saved"; taskId?: string; historySaved: boolean }
+  | { status: "local"; reason: "not-configured" | "not-signed-in" | "local-task" }
+  | {
+      status: "failed";
+      reason:
+        | "patient-not-found"
+        | "report-rejected"
+        | "task-rejected"
+        | "update-rejected"
+        | "history-rejected";
+      // Terisi bila laporan/tugas sudah tertulis tetapi langkah berikutnya
+      // gagal, agar coba lagi tidak membuat laporan/tugas ganda.
+      checkinId?: string;
+      taskId?: string;
+      historySaved?: boolean;
+    };
 
 function formatLabel(iso: string): string {
   const date = new Date(iso);
@@ -188,106 +206,138 @@ export async function loadRemoteTasks(): Promise<FollowUpTask[] | null> {
 }
 
 /**
- * Tulis satu check-in demo beserta tugas tindak lanjutnya.
+ * Tulis satu laporan harian beserta tugas tindak lanjutnya.
  * Pasien tujuan dicari dari patient_code (baris DEMO-01 dibuat schema.sql,
  * atau baris pasien milik pengguna yang sedang masuk).
- * Mengembalikan true hanya bila kedua insert berhasil.
+ * Hasil terstruktur: saved hanya bila laporan dan tugas tertulis;
+ * local bila mode perangkat ini memang disengaja; failed dengan kategori
+ * aman bila penulisan yang diharapkan berhasil ditolak.
+ * Coba lagi dapat meneruskan checkinId/taskId dari hasil gagal agar
+ * tidak membuat laporan atau tugas ganda.
  */
 export async function saveCheckInRemote(
   task: FollowUpTask,
-): Promise<boolean> {
+  resume?: { checkinId?: string; taskId?: string },
+): Promise<RemoteSaveResult> {
   const supabase = getSupabaseClient();
-  if (!supabase) return false;
+  if (!supabase) return { status: "local", reason: "not-configured" };
 
   const { data: sessionData } = await supabase.auth.getSession();
-  if (!sessionData.session) return false;
+  if (!sessionData.session) return { status: "local", reason: "not-signed-in" };
 
   const { data: patient, error: patientError } = await supabase
     .from("patients")
     .select("id")
     .eq("patient_code", task.patientCode)
     .maybeSingle<{ id: string }>();
-  if (patientError || !patient) return false;
+  if (patientError || !patient) {
+    return { status: "failed", reason: "patient-not-found" };
+  }
 
-  const { data: checkin, error: checkinError } = await supabase
-    .from("checkins")
-    .insert({
-      patient_id: patient.id,
-      dose_status: task.checkIn.doseStatus,
-      missed_doses_last_7_days: task.checkIn.missedDosesLast7Days,
-      medicine_days_left: task.checkIn.medicineDaysLeft,
-      days_until_control: task.checkIn.daysUntilControl,
-      symptoms: task.checkIn.symptoms,
-      disturbance_level: task.checkIn.disturbanceLevel,
-      barriers: task.checkIn.barriers,
-      risk_score: task.risk.score,
-      risk_level: task.risk.level,
-      triage_level: task.risk.triageLevel,
-      risk_factors: task.risk.factors,
-      danger_symptoms: task.risk.dangerSymptoms,
-      needs_follow_up: task.risk.needsFollowUp,
-      recommended_action: task.risk.recommendedAction,
-      patient_message: task.risk.patientMessage,
-      summary: task.summary,
-    })
-    .select("id")
-    .single<{ id: string }>();
-  if (checkinError || !checkin) return false;
+  let checkinId = resume?.checkinId;
+  if (!checkinId) {
+    const { data: checkin, error: checkinError } = await supabase
+      .from("checkins")
+      .insert({
+        patient_id: patient.id,
+        dose_status: task.checkIn.doseStatus,
+        missed_doses_last_7_days: task.checkIn.missedDosesLast7Days,
+        medicine_days_left: task.checkIn.medicineDaysLeft,
+        days_until_control: task.checkIn.daysUntilControl,
+        symptoms: task.checkIn.symptoms,
+        disturbance_level: task.checkIn.disturbanceLevel,
+        barriers: task.checkIn.barriers,
+        risk_score: task.risk.score,
+        risk_level: task.risk.level,
+        triage_level: task.risk.triageLevel,
+        risk_factors: task.risk.factors,
+        danger_symptoms: task.risk.dangerSymptoms,
+        needs_follow_up: task.risk.needsFollowUp,
+        recommended_action: task.risk.recommendedAction,
+        patient_message: task.risk.patientMessage,
+        summary: task.summary,
+      })
+      .select("id")
+      .single<{ id: string }>();
+    if (checkinError || !checkin) {
+      return { status: "failed", reason: "report-rejected" };
+    }
+    checkinId = checkin.id;
+  }
 
-  const { data: createdTask, error: taskError } = await supabase
-    .from("followup_tasks")
-    .insert({
-      patient_id: patient.id,
-      checkin_id: checkin.id,
-      status: task.status,
-      followup_note: task.followUpNote,
-      completed_at:
-        task.status === "selesai" ? new Date().toISOString() : null,
-    })
-    .select("id")
-    .single<{ id: string }>();
-  if (taskError || !createdTask) return false;
-  await insertEventRemote(
-    createdTask.id,
+  let taskId = resume?.taskId;
+  if (!taskId) {
+    const { data: createdTask, error: taskError } = await supabase
+      .from("followup_tasks")
+      .insert({
+        patient_id: patient.id,
+        checkin_id: checkinId,
+        status: task.status,
+        followup_note: task.followUpNote,
+        completed_at:
+          task.status === "selesai" ? new Date().toISOString() : null,
+      })
+      .select("id")
+      .single<{ id: string }>();
+    if (taskError || !createdTask) {
+      return { status: "failed", reason: "task-rejected", checkinId };
+    }
+    taskId = createdTask.id;
+  }
+
+  const historySaved = await insertEventRemote(
+    taskId,
     "dibuat",
     "Tugas dibuat dari laporan harian pasien.",
   );
-  return true;
+  if (!historySaved) {
+    return {
+      status: "failed",
+      reason: "history-rejected",
+      checkinId,
+      taskId,
+      historySaved: false,
+    };
+  }
+  return { status: "saved", taskId, historySaved: true };
 }
 
 /**
  * Perbarui status dan catatan tugas yang berasal dari database (id UUID).
- * Tugas seed lokal dilewati diam-diam.
+ * Tugas contoh lokal dinyatakan mode lokal, bukan keberhasilan remote.
+ * Keberhasilan tugas dan riwayat dilaporkan terpisah.
  */
 async function insertEventRemote(
   taskId: string,
   eventType: TaskEvent["eventType"],
   note: string,
-): Promise<void> {
+): Promise<boolean> {
   const supabase = getSupabaseClient();
-  if (!supabase) return;
+  if (!supabase) return false;
   const { data: sessionData } = await supabase.auth.getSession();
   const userId = sessionData.session?.user.id;
-  if (!userId) return;
-  // Kegagalan menulis riwayat tidak menggagalkan tindakan utama.
-  await supabase.from("followup_events").insert({
+  if (!userId) return false;
+  const { error } = await supabase.from("followup_events").insert({
     task_id: taskId,
     actor_id: userId,
     event_type: eventType,
     note,
   });
+  return !error;
 }
 
 export async function updateTaskRemote(
   task: FollowUpTask,
   eventType: TaskEvent["eventType"] = "catatan",
-): Promise<boolean> {
-  if (!UUID_PATTERN.test(task.id)) return false;
+): Promise<RemoteSaveResult> {
+  if (!UUID_PATTERN.test(task.id)) {
+    return { status: "local", reason: "local-task" };
+  }
   const supabase = getSupabaseClient();
-  if (!supabase) return false;
+  if (!supabase) return { status: "local", reason: "not-configured" };
 
   const { data: sessionData } = await supabase.auth.getSession();
-  if (!sessionData.session) return false;
+  if (!sessionData.session) return { status: "local", reason: "not-signed-in" };
 
   const { error } = await supabase
     .from("followup_tasks")
@@ -299,7 +349,21 @@ export async function updateTaskRemote(
       updated_at: new Date().toISOString(),
     })
     .eq("id", task.id);
-  if (error) return false;
-  await insertEventRemote(task.id, eventType, task.followUpNote);
-  return true;
+  if (error) {
+    return { status: "failed", reason: "update-rejected", taskId: task.id };
+  }
+  const historySaved = await insertEventRemote(
+    task.id,
+    eventType,
+    task.followUpNote,
+  );
+  if (!historySaved) {
+    return {
+      status: "failed",
+      reason: "history-rejected",
+      taskId: task.id,
+      historySaved: false,
+    };
+  }
+  return { status: "saved", taskId: task.id, historySaved: true };
 }

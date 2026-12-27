@@ -13,6 +13,7 @@ import {
   loadRemoteTasks,
   saveCheckInRemote,
   updateTaskRemote,
+  type RemoteSaveResult,
 } from "@/lib/data/tasks";
 import { useRouter } from "next/navigation";
 import { getCurrentProfile, isSupabaseConfigured } from "@/lib/data/session";
@@ -246,6 +247,13 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
   const [discreetMode, setDiscreetMode] = useState(initialState.discreetMode);
   const [feedback, setFeedback] = useState("");
   const [justSubmitted, setJustSubmitted] = useState(false);
+  const [savingReport, setSavingReport] = useState(false);
+  const [pendingReport, setPendingReport] = useState<{
+    task: FollowUpTask;
+    checkinId?: string;
+    taskId?: string;
+  } | null>(null);
+  const [savingTask, setSavingTask] = useState(false);
   const [dataSource, setDataSource] = useState<"database" | "lokal">("lokal");
   const router = useRouter();
 
@@ -367,8 +375,52 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
     setFeedback("");
   }
 
+  async function persistReport(
+    demoTask: FollowUpTask,
+    resume?: { checkinId?: string; taskId?: string },
+  ) {
+    setSavingReport(true);
+    setFeedback("Menyimpan laporan harian…");
+    const result: RemoteSaveResult = await saveCheckInRemote(demoTask, resume);
+    setSavingReport(false);
+    if (result.status === "saved") {
+      setPendingReport(null);
+      setDataSource("database");
+      setFeedback(
+        demoTask.risk.needsFollowUp
+          ? "Laporan harian tersimpan dan sudah masuk daftar bantuan pendamping atau petugas."
+          : "Laporan harian tersimpan. Tidak ada bantuan khusus yang perlu dibuat saat ini.",
+      );
+      setJustSubmitted(true);
+      window.setTimeout(() => setJustSubmitted(false), 2600);
+      refreshRemoteTasks();
+      return;
+    }
+    if (result.status === "local") {
+      setPendingReport(null);
+      setDataSource("lokal");
+      setFeedback(
+        "Laporan tersimpan di perangkat ini saja dan belum masuk daftar bantuan bersama. Masuk lewat halaman masuk agar laporan dapat dilihat pendamping atau petugas.",
+      );
+      setJustSubmitted(true);
+      window.setTimeout(() => setJustSubmitted(false), 2600);
+      return;
+    }
+    setPendingReport({
+      task: demoTask,
+      checkinId: result.checkinId,
+      taskId: result.taskId,
+    });
+    setFeedback(
+      result.reason === "history-rejected"
+        ? "Laporan sudah tertulis, tetapi riwayatnya belum tersimpan. Tekan Coba Simpan Lagi; laporan yang sama tidak akan dibuat ganda."
+        : "Laporan belum tersimpan dan belum masuk daftar bantuan. Hasilnya tetap dapat Anda baca, isian tidak hilang. Periksa koneksi lalu tekan Coba Simpan Lagi.",
+    );
+  }
+
   function submitCheckIn(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (savingReport) return;
     const result = assessRisk(form);
     const demoTask: FollowUpTask = {
       id: "demo-patient",
@@ -396,23 +448,21 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
     setSelectedTaskId(demoTask.id);
     setNoteDraft(demoTask.followUpNote);
     setQueueFilter(result.needsFollowUp ? "terbuka" : "semua");
-    setFeedback(
-      result.needsFollowUp
-        ? "Laporan harian tersimpan dan sudah masuk daftar bantuan pendamping atau petugas."
-        : "Laporan harian tersimpan. Tidak ada bantuan khusus yang perlu dibuat saat ini.",
-    );
-
-    setJustSubmitted(true);
-    window.setTimeout(() => setJustSubmitted(false), 2600);
-    void saveCheckInRemote(demoTask).then((saved) => {
-      if (saved) refreshRemoteTasks();
-    });
-
+    setJustSubmitted(false);
+    void persistReport(demoTask);
     window.setTimeout(() => {
       document
         .getElementById("hasil-checkin")
         ?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 50);
+  }
+
+  function retryPendingReport() {
+    if (!pendingReport || savingReport) return;
+    void persistReport(pendingReport.task, {
+      checkinId: pendingReport.checkinId,
+      taskId: pendingReport.taskId,
+    });
   }
 
   function resetDemo() {
@@ -429,88 +479,97 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
     window.localStorage.removeItem(STORAGE_KEY);
   }
 
+  async function persistTaskUpdate(
+    updatedTask: FollowUpTask,
+    eventType: "catatan" | "selesai" | "dibuka-kembali",
+    successMessage: string,
+    localMessage: string,
+  ) {
+    if (savingTask) return;
+    setSavingTask(true);
+    setFeedback("Menyimpan perubahan tugas…");
+    const result = await updateTaskRemote(updatedTask, eventType);
+    setSavingTask(false);
+    if (result.status === "saved") {
+      setTasks((current) =>
+        current.map((task) => (task.id === updatedTask.id ? updatedTask : task)),
+      );
+      setDataSource("database");
+      setFeedback(successMessage);
+      refreshRemoteTasks();
+      return;
+    }
+    if (result.status === "local") {
+      setTasks((current) =>
+        current.map((task) => (task.id === updatedTask.id ? updatedTask : task)),
+      );
+      setFeedback(localMessage);
+      return;
+    }
+    setFeedback(
+      result.reason === "history-rejected"
+        ? "Perubahan tugas sudah tertulis, tetapi riwayatnya belum tersimpan. Coba simpan lagi agar riwayatnya tercatat."
+        : "Perubahan belum tersimpan. Catatan Anda tidak hilang; periksa koneksi lalu coba lagi.",
+    );
+  }
+
   function saveFollowUpNote() {
-    if (!selectedTask) return;
+    if (!selectedTask || savingTask) return;
     const note = noteDraft.trim();
     if (!note) {
       setFeedback("Isi catatan tindak lanjut terlebih dahulu.");
       return;
     }
-
-    setTasks((current) =>
-      current.map((task) =>
-        task.id === selectedTask.id
-          ? {
-              ...task,
-              followUpNote: note,
-              status: task.status === "selesai" ? task.status : "ditindaklanjuti",
-            }
-          : task,
-      ),
-    );
-    void updateTaskRemote(
-      {
-        ...selectedTask,
-        followUpNote: note,
-        status:
-          selectedTask.status === "selesai"
-            ? selectedTask.status
-            : "ditindaklanjuti",
-      },
+    const updatedTask: FollowUpTask = {
+      ...selectedTask,
+      followUpNote: note,
+      status:
+        selectedTask.status === "selesai"
+          ? selectedTask.status
+          : "ditindaklanjuti",
+    };
+    void persistTaskUpdate(
+      updatedTask,
       "catatan",
-    ).then((saved) => {
-      if (saved) refreshRemoteTasks();
-    });
-    setFeedback(`Catatan tindak lanjut untuk ${selectedTask.patientCode} tersimpan.`);
+      `Catatan tindak lanjut untuk ${selectedTask.patientCode} tersimpan.`,
+      `Catatan untuk ${selectedTask.patientCode} tersimpan di perangkat ini saja dan belum masuk riwayat bersama.`,
+    );
   }
 
   function completeSelectedTask() {
-    if (!selectedTask) return;
+    if (!selectedTask || savingTask) return;
     const note = noteDraft.trim() || selectedTask.followUpNote.trim();
     if (!note) {
       setFeedback("Catat tindakan yang sudah dilakukan sebelum menandai tugas selesai.");
       return;
     }
-
-    setTasks((current) =>
-      current.map((task) =>
-        task.id === selectedTask.id
-          ? {
-              ...task,
-              followUpNote: note,
-              status: "selesai",
-              completedAtLabel: "Baru saja",
-            }
-          : task,
-      ),
-    );
-    void updateTaskRemote(
-      { ...selectedTask, followUpNote: note, status: "selesai" },
+    const updatedTask: FollowUpTask = {
+      ...selectedTask,
+      followUpNote: note,
+      status: "selesai",
+      completedAtLabel: "Baru saja",
+    };
+    void persistTaskUpdate(
+      updatedTask,
       "selesai",
-    ).then((saved) => {
-      if (saved) refreshRemoteTasks();
-    });
-    setFeedback(
       `Tugas ${selectedTask.patientCode} selesai dan tercatat dalam riwayat bantuan.`,
+      `Tugas ${selectedTask.patientCode} ditandai selesai di perangkat ini saja dan belum tercatat dalam riwayat bersama.`,
     );
   }
 
   function reopenSelectedTask() {
-    if (!selectedTask) return;
-    setTasks((current) =>
-      current.map((task) =>
-        task.id === selectedTask.id
-          ? { ...task, status: "ditindaklanjuti", completedAtLabel: undefined }
-          : task,
-      ),
-    );
-    void updateTaskRemote(
-      { ...selectedTask, status: "ditindaklanjuti" },
+    if (!selectedTask || savingTask) return;
+    const updatedTask: FollowUpTask = {
+      ...selectedTask,
+      status: "ditindaklanjuti",
+      completedAtLabel: undefined,
+    };
+    void persistTaskUpdate(
+      updatedTask,
       "dibuka-kembali",
-    ).then((saved) => {
-      if (saved) refreshRemoteTasks();
-    });
-    setFeedback(`Tugas ${selectedTask.patientCode} dibuka kembali untuk ditindaklanjuti.`);
+      `Tugas ${selectedTask.patientCode} dibuka kembali untuk ditindaklanjuti.`,
+      `Tugas ${selectedTask.patientCode} dibuka kembali di perangkat ini saja dan belum tercatat dalam riwayat bersama.`,
+    );
   }
 
   return (
@@ -572,9 +631,19 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
       )}
 
       {feedback ? (
-        <p className="rounded-card border border-accent bg-accent-subtle px-4 py-3 text-sm font-medium text-accent-hover" role="status" aria-live="polite">
-          {feedback}
-        </p>
+        <div className="rounded-card border border-accent bg-accent-subtle px-4 py-3 text-sm font-medium text-accent-hover" role="status" aria-live="polite">
+          <p>{feedback}</p>
+          {pendingReport ? (
+            <button
+              type="button"
+              disabled={savingReport}
+              onClick={retryPendingReport}
+              className="mt-2 flex min-h-12 items-center justify-center rounded-control bg-accent px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {savingReport ? "Menyimpan…" : "Coba Simpan Lagi"}
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       {showCheckIn ? (
@@ -790,14 +859,16 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
             </div>
           </fieldset>
 
-          <button type="submit" className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-control px-4 text-base font-semibold text-white transition duration-200 active:scale-[0.98] motion-reduce:transition-none ${justSubmitted ? "bg-success" : "bg-accent hover:bg-accent-hover"}`}>
+          <button type="submit" disabled={savingReport} className={`flex min-h-12 w-full disabled:cursor-not-allowed disabled:opacity-60 items-center justify-center gap-2 rounded-control px-4 text-base font-semibold text-white transition duration-200 active:scale-[0.98] motion-reduce:transition-none ${justSubmitted ? "bg-success" : "bg-accent hover:bg-accent-hover"}`}>
             {justSubmitted ? (
               <>
                 <span className="animate-check-pop" aria-hidden="true">✓</span>
                 Laporan Terkirim
               </>
             ) : (
-              "Kirim Laporan Harian dan Lihat Hasil"
+              savingReport
+                ? "Menyimpan Laporan…"
+                : "Kirim Laporan Harian dan Lihat Hasil"
             )}
           </button>
           <p className="text-xs text-ink-muted">
@@ -1179,15 +1250,15 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
               </label>
 
               <div className="flex flex-wrap gap-2">
-                <button type="button" className="flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none border border-border-strong bg-surface text-ink hover:bg-surface-subtle" onClick={saveFollowUpNote}>
+                <button type="button" className="flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none border border-border-strong bg-surface text-ink hover:bg-surface-subtle" disabled={savingTask} onClick={saveFollowUpNote}>
                   {isPmo ? "Simpan Catatan Bantuan" : "Simpan Catatan Tindak Lanjut"}
                 </button>
                 {selectedTask.status === "selesai" ? (
-                  <button type="button" className="flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none text-ink-secondary hover:bg-surface-subtle hover:text-ink" onClick={reopenSelectedTask}>
+                  <button type="button" className="flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none text-ink-secondary hover:bg-surface-subtle hover:text-ink" disabled={savingTask} onClick={reopenSelectedTask}>
                     Buka Kembali Tugas
                   </button>
                 ) : (
-                  <button type="button" className="flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none bg-accent text-white hover:bg-accent-hover active:scale-[0.98]" onClick={completeSelectedTask}>
+                  <button type="button" className="flex min-h-12 items-center justify-center rounded-control px-4 text-sm font-semibold transition-colors duration-150 motion-reduce:transition-none bg-accent text-white hover:bg-accent-hover active:scale-[0.98]" disabled={savingTask} onClick={completeSelectedTask}>
                     {isPmo ? "Tandai Bantuan Selesai" : "Tandai Tugas Selesai"}
                   </button>
                 )}
