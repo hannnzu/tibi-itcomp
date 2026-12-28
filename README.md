@@ -9,6 +9,8 @@ Pasien melaporkan dosis, keluhan, dan hambatan. Tibi menghitung seberapa mendesa
 > [!IMPORTANT]
 > Ini demo lomba berisi **data contoh**, bukan alat diagnosis atau alat medis. Jangan memasukkan data pasien asli.
 
+![Halaman pasien Tibi: laporan harian, angka kebutuhan bantuan beserta alasannya, dan mode privasi](docs/screenshot-pasien.png)
+
 **Daftar isi:** [Masalah](#masalah) · [Cara kerja](#cara-kerja) · [Fitur](#fitur) · [Coba dalam 3 menit](#coba-dalam-3-menit) · [Perhitungan](#cara-angka-dihitung) · [Teknologi](#teknologi) · [Instalasi](#instalasi) · [Batasan](#batasan)
 
 ## Masalah
@@ -44,9 +46,10 @@ Pengingat minum obat sudah banyak tersedia. Fokus Tibi ada pada prioritas yang *
 | PMO (Pengawas Minum Obat) | `/pmo` | Lihat pasien dampingan, catat bantuan, selesaikan atau buka kembali tugas |
 | Petugas TB | `/petugas` | Lihat prioritas seluruh pasien contoh, saring, baca riwayat, tindak lanjuti |
 
+- **Splash screen.** Logo dan ringkasan aplikasi tampil dengan animasi singkat sebelum landing page, dapat dilewati, dan tidak muncul lagi dalam sesi yang sama.
 - **Pemilahan keluhan.** Tanda bahaya (misalnya sesak berat, batuk darah, mata atau kulit menguning) langsung diarahkan ke petugas atau fasilitas kesehatan. Tibi tidak pernah menyuruh mengubah atau menghentikan dosis.
 - **Mode privasi.** Istilah TB, OAT, dan PMO di layar pasien diganti istilah netral.
-- **Capaian.** Rangkaian hari, lencana 1, 7, 30, 60, 100, dan 180 hari, serta kalender 28 hari. Tanpa papan peringkat. Ini catatan laporan pasien, bukan bukti obat diminum.
+- **Capaian dan kartu kontrol mandiri.** Rangkaian hari, lencana 1, 7, 30, 60, 100, dan 180 hari, serta kalender 28 hari, dirancang mendorong rutinitas melapor terutama bagi pasien anak dan remaja yang didampingi orang tua atau PMO. Tanpa papan peringkat dan tanpa perbandingan antar pasien. Ini catatan laporan pasien, bukan bukti obat diminum, dan laporan bertanda bahaya tidak dirayakan sebagai capaian melainkan diarahkan segera kepada PMO atau fasilitas kesehatan.
 - **Status simpan yang jujur.** Jika penyimpanan gagal, layar memberi tahu dan menyediakan coba lagi.
 
 ## Coba dalam 3 menit
@@ -79,7 +82,7 @@ Aturan berbobot di `lib/risk.ts`, bukan AI. Total poin dibatasi 100.
 | 25–54 | Sedang |
 | 55–100 | Perlu segera dibantu |
 
-Tanda bahaya selalu masuk tingkat **Perlu segera dibantu**. Tugas bantuan dibuat jika tingkatnya sedang atau lebih, ada keluhan atau gangguan yang perlu ditindaklanjuti, atau dosis hari ini belum diminum. Bobot ini rancangan awal dan **belum divalidasi tenaga kesehatan**.
+Tanda bahaya selalu masuk tingkat **Perlu segera dibantu**. Tugas bantuan terbuka dibuat jika tingkatnya sedang atau perlu segera dibantu, pemilahan keluhannya bukan rutin, atau dosis hari ini belum diminum atau terlewat. Laporan tingkat rendah yang rutin dengan dosis sudah diminum tetap tercatat, tetapi langsung berstatus selesai dan tidak masuk daftar bantuan terbuka. Bobot ini rancangan awal dan **belum divalidasi tenaga kesehatan**.
 
 ## Teknologi
 
@@ -138,6 +141,7 @@ npm run build
 
 ## Batasan
 
+- Pasien yang berhenti melapor sama sekali belum terdeteksi otomatis; deteksi dini Tibi bekerja dari laporan yang masuk, bukan dari ketiadaan laporan.
 - Belum terhubung ke SITB, WhatsApp, atau fasilitas kesehatan; belum ada notifikasi otomatis.
 - Akun contoh bersifat publik, jadi database hanya boleh berisi data contoh.
 - Petugas dapat membaca semua pasien contoh; akses harus dipersempit sebelum dipakai nyata.
@@ -146,7 +150,7 @@ npm run build
 
 ## Rencana pengembangan
 
-Notifikasi dan integrasi program TB, validasi bobot bersama petugas, uji coba di puskesmas, kanal tanpa ponsel pintar, serta perluasan ke TB resistan obat, TB anak, dan kontak serumah.
+Notifikasi dan integrasi program TB, validasi bobot bersama petugas, uji coba di puskesmas, kanal tanpa ponsel pintar, validasi efektivitas capaian anak dan remaja bersama tenaga kesehatan, serta perluasan ke TB resistan obat dan kontak serumah.
 
 ## Tim Kontrakan Depan Kos Putri
 
