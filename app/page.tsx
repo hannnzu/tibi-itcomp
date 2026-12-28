@@ -1,3 +1,4 @@
+import SplashScreen from "@/components/SplashScreen";
 import TibiIcon from "@/components/TibiIcon";
 import { ROLES, ROLE_STYLES } from "@/lib/roles";
 
@@ -62,6 +63,7 @@ function SectionHeading({ title, children }: { title: string; children?: React.R
 export default function Home() {
   return (
     <>
+      <SplashScreen />
       <header className="sticky top-0 z-20 border-b border-border-subtle bg-surface">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6">
           <a href="#beranda" className="flex min-h-12 items-center gap-2.5" aria-label="Tibi, kembali ke beranda">

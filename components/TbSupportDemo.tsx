@@ -18,6 +18,11 @@ import {
 import { useRouter } from "next/navigation";
 import { getCurrentProfile, isSupabaseConfigured } from "@/lib/data/session";
 import { ROLE_STYLES, type DemoRole } from "@/lib/roles";
+import GamificationPanel from "@/components/GamificationPanel";
+import {
+  achievementFeedback,
+  computeGamification,
+} from "@/lib/gamification";
 import type {
   BarrierId,
   CheckInInput,
@@ -375,6 +380,31 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
     setFeedback("");
   }
 
+  // Umpan balik capaian hanya sesudah laporan berhasil tersimpan.
+  // Tanda bahaya tidak dirayakan: arahan keselamatan yang tampil.
+  function gamificationMessage(demoTask: FollowUpTask): string {
+    const hasDanger = demoTask.risk.dangerSymptoms.length > 0;
+    if (hasDanger) {
+      return ` Segera hubungi ${terms.companion} atau fasilitas kesehatan terdekat. Jangan menunggu dan jangan mengubah dosis sendiri.`;
+    }
+    const reports = [
+      demoTask,
+      ...tasks.filter(
+        (task) =>
+          task.patientCode === "DEMO-01" && task.id !== demoTask.id,
+      ),
+    ].map((task) => ({
+      createdAt: task.createdAt,
+      doseStatus: task.checkIn.doseStatus,
+      hasDanger: task.risk.dangerSymptoms.length > 0,
+    }));
+    const message = achievementFeedback(computeGamification(reports), {
+      hasDanger,
+      discreetMode,
+    });
+    return message ? ` ${message}` : "";
+  }
+
   async function persistReport(
     demoTask: FollowUpTask,
     resume?: { checkinId?: string; taskId?: string },
@@ -387,9 +417,10 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
       setPendingReport(null);
       setDataSource("database");
       setFeedback(
-        demoTask.risk.needsFollowUp
+        (demoTask.risk.needsFollowUp
           ? "Laporan harian tersimpan dan sudah masuk daftar bantuan pendamping atau petugas."
-          : "Laporan harian tersimpan. Tidak ada bantuan khusus yang perlu dibuat saat ini.",
+          : "Laporan harian tersimpan. Tidak ada bantuan khusus yang perlu dibuat saat ini.") +
+          gamificationMessage(demoTask),
       );
       setJustSubmitted(true);
       window.setTimeout(() => setJustSubmitted(false), 2600);
@@ -400,7 +431,8 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
       setPendingReport(null);
       setDataSource("lokal");
       setFeedback(
-        "Laporan tersimpan di perangkat ini saja dan belum masuk daftar bantuan bersama. Masuk lewat halaman masuk agar laporan dapat dilihat pendamping atau petugas.",
+        "Laporan tersimpan di perangkat ini saja dan belum masuk daftar bantuan bersama. Masuk lewat halaman masuk agar laporan dapat dilihat pendamping atau petugas." +
+          gamificationMessage(demoTask),
       );
       setJustSubmitted(true);
       window.setTimeout(() => setJustSubmitted(false), 2600);
@@ -580,6 +612,7 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
             <>
               <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#checkin-pasien">1. Laporan Harian Pasien</a>
               <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#hasil-checkin">2. Hasil Laporan</a>
+              <a className="flex min-h-12 items-center rounded-control px-3 text-ink-secondary hover:bg-surface-subtle hover:text-ink" href="#kartu-kontrol">Kartu Kontrolku</a>
             </>
           ) : null}
           {showQueue ? (
@@ -958,6 +991,10 @@ export default function TbSupportDemo({ role }: { role?: DemoRole }) {
           )}
         </section>
       </div>
+      ) : null}
+
+      {showCheckIn ? (
+        <GamificationPanel tasks={tasks} discreetMode={discreetMode} />
       ) : null}
 
       {showQueue ? (

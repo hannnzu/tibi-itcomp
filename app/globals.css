@@ -90,3 +90,12 @@ html.lenis, html.lenis body { height: auto; }
   [data-reveal] { transition: none; }
   .js [data-reveal]:not(.is-revealed) { opacity: 1; transform: none; }
 }
+
+@keyframes tibi-splash-logo { from { opacity: 0; transform: scale(0.82) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+@keyframes tibi-splash-progress { from { width: 0; } to { width: 100%; } }
+.animate-splash-content { animation: tibi-rise 0.55s ease-out both; }
+.animate-splash-logo { animation: tibi-splash-logo 0.7s ease-out both; }
+.animate-splash-progress { animation: tibi-splash-progress 2.1s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-splash-content, .animate-splash-logo, .animate-splash-progress { animation: none; }
+}

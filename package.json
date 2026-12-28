@@ -26,6 +26,7 @@
     "lint": "eslint",
     "start": "next start",
     "test:risk": "node scripts/test-risk.mjs",
+    "test:gamification": "node scripts/test-gamification.mjs",
     "typecheck": "tsc --noEmit"
   },
   "version": "0.1.0",
