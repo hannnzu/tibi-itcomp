@@ -48,10 +48,28 @@ adalah:
    PMO/petugas, tindakan dicatat, dan tugas ditandai selesai.
 4. **Mode privasi aman-stigma** — istilah TB, OAT, dan PMO disamarkan pada
    tampilan pasien menjadi istilah pengobatan yang lebih netral.
+5. **Capaian dan kartu kontrol mandiri** — rangkaian hari melapor, lencana
+   tonggak, dan kalender kartu kontrol 28 hari dihitung dari laporan yang
+   sudah tersimpan, dirancang mendorong rutinitas terutama pasien
+   anak/remaja yang didampingi orang tua atau PMO. Tanpa papan peringkat
+   dan tanpa poin yang dapat ditukar.
+
+## Peran pengguna
+
+| Peran | Halaman | Akses dan tugas |
+|---|---|---|
+| Pasien | `/pasien` | Mengisi laporan harian, melihat angka kebutuhan bantuan beserta alasannya, capaian rangkaian hari, lencana tonggak, kartu kontrol mandiri, dan mode privasi. Hanya data pasien itu sendiri. Segmen anak/remaja didampingi orang tua atau PMO. |
+| PMO (Pengawas Minum Obat) | `/pmo` | Hanya melihat daftar bantuan pasien dampingannya, mencatat bantuan, menandai selesai atau membuka kembali, dan mengarahkan tanda bahaya segera ke petugas/fasilitas. |
+| Petugas TB | `/petugas` | Melihat daftar prioritas pasien contoh wilayah, menyaring status/kebutuhan bantuan/tanda bahaya, membaca detail dan riwayat, mencatat tindakan, dan menyelesaikan tugas. |
+
+Ketiga peran masuk melalui `/login` dengan akun contoh yang ditampilkan untuk juri. Akses dibatasi profil peran dan Row Level Security; sesi peran lain ditolak dari halaman yang tidak sesuai.
 
 ## Fitur utama
 
 ### Landing page
+
+- Splash screen animasi logo dan ringkasan aplikasi sebelum landing page,
+  dapat dilewati dan menghormati pengaturan kurangi gerakan.
 
 - Penjelasan masalah putus berobat TB.
 - Statistik Indonesia dengan label tahun dan sumber.
@@ -141,6 +159,24 @@ fungsinya dibedakan sesuai peran:
 - Tombol Kembalikan Contoh Awal hanya mengatur ulang tampilan di perangkat ini; data database
   tidak diubah. Seed awal dapat dijalankan ulang dari `supabase/schema.sql`.
 
+### Capaian dan kartu kontrol mandiri pasien
+
+Panel capaian di halaman pasien menampilkan rangkaian hari berturut-turut
+melapor dan dosis diminum, total hari dosis diminum, lencana tonggak
+1, 7, 30, 60, 100, dan 180 hari, jarak ke tonggak berikutnya, serta
+kalender kartu kontrol mandiri 28 hari. Capaian dihitung dari laporan
+harian yang sudah tersimpan (`lib/gamification.ts`), tanpa tabel database
+baru; satu hari Asia/Jakarta dihitung sekali walau laporan ganda, dan
+rangkaian yang putus tidak menghapus lencana yang sudah diperoleh.
+
+Kartu kontrol adalah catatan laporan pasien, bukan verifikasi pendamping
+bahwa obat benar-benar diminum. Laporan tanda bahaya tidak dirayakan,
+melainkan diarahkan segera menghubungi pendamping atau fasilitas
+kesehatan. Mode privasi berlaku pada panel ini. Capaian dirancang
+mendorong rutinitas membuka aplikasi dan melapor, tetapi belum terbukti
+menaikkan kepatuhan pengobatan tanpa uji penerapan bersama tenaga
+kesehatan.
+
 ### Mode privasi
 
 Mode privasi menyamarkan istilah TB, OAT, dan PMO pada tampilan pasien
@@ -156,7 +192,8 @@ tanpa mengubah data atau fungsi laporan harian.
    untuk masuk sungguhan memakai akun contoh pasien.
 3. Klik contoh **Perlu segera dibantu**.
 4. Kirim laporan harian.
-5. Tunjukkan angka kebutuhan bantuan, alasan, dan rekomendasi tindak lanjut.
+5. Tunjukkan angka kebutuhan bantuan, alasan, rekomendasi tindak lanjut,
+   serta panel capaian dan kartu kontrol mandiri pasien.
 6. Klik **Ganti Peran**, masuk sebagai **Petugas**, lalu saring daftar
    wilayah berdasarkan kebutuhan bantuan atau tanda bahaya.
 7. Isi catatan tindak lanjut, lalu tandai tugas selesai dan tunjukkan
@@ -166,16 +203,41 @@ tanpa mengubah data atau fungsi laporan harian.
 9. Aktifkan mode privasi untuk menunjukkan perlindungan dari stigma.
 10. Keluar akun dari header peran bila ingin berganti peran atau mengulang presentasi.
 
+## Arsitektur
+
+```text
+Landing + splash screen
+        |
+Login akun contoh per peran
+        |
+Pasien: laporan harian -> lib/risk.ts -> angka kebutuhan bantuan + alasan
+        |                         |
+        |                         +-> lib/gamification.ts -> capaian/kartu kontrol
+        v
+Supabase Auth + PostgreSQL + Row Level Security
+profiles | patients | checkins | followup_tasks | followup_events
+        |
+PMO: pasien dampingan saja     Petugas: daftar prioritas wilayah
+        |
+Catatan tindakan -> status selesai -> riwayat bantuan tercatat
+```
+
+Pesan berhasil hanya tampil sesudah penyimpanan terbukti berhasil. Bila
+penyimpanan bersama tidak terhubung atau gagal, layar menyatakan belum
+tersimpan atau tersimpan di perangkat ini saja dan menyediakan coba lagi
+tanpa membuat laporan ganda.
+
 ## Teknologi
 
-- Next.js App Router
-- React
-- TypeScript
-- Tailwind CSS v4 dengan token warna peran gaya shadcn (base Slate):
+- Next.js 16.5.3 App Router
+- React 19.3.1
+- TypeScript 5
+- ESLint 9 dan konfigurasi Next.js
+- Tailwind CSS 4.3.5 dengan token warna peran gaya shadcn (base Slate):
   pasien mint, PMO oranye, petugas periwinkle
 - Plus Jakarta Sans
-- Lenis untuk lazy-scroll halus (nonaktif pada `prefers-reduced-motion`)
-- Supabase (Auth, database PostgreSQL, Row Level Security) sebagai sumber
+- Lenis 1.3.32 untuk lazy-scroll halus (nonaktif pada `prefers-reduced-motion`)
+- Supabase JavaScript client 2.121, Supabase Auth, database PostgreSQL, Row Level Security) sebagai sumber
   data utama; bila tidak terhubung, aplikasi menyatakan laporan tersimpan
   di perangkat ini saja
 - Siap di-deploy ke Vercel free tier atau hosting Node.js sejenis
@@ -227,6 +289,7 @@ Perintah lain:
 npm run lint
 npm run typecheck
 npm run test:risk
+npm run test:gamification
 npm run build
 npm run start
 ```
@@ -249,10 +312,13 @@ app/
 components/
   LoginClient.tsx   Kartu peran dan masuk akun contoh
   RoleHeader.tsx    Header per peran
+  GamificationPanel.tsx Panel capaian dan kartu kontrol pasien
   SmoothScroll.tsx  Lazy-scroll Lenis
+  SplashScreen.tsx  Splash screen logo dan ringkasan aplikasi
   TbSupportDemo.tsx Laporan harian, hasil, mode privasi, daftar bantuan
 lib/
   data/             Akses data Supabase dan cadangan lokal
+  gamification.ts   Mesin capaian dan kartu kontrol mandiri
   risk.ts           Label keluhan/hambatan dan aturan angka kebutuhan bantuan
   roles.ts          Definisi peran dan warna peran
   seed.ts           Data pasien contoh untuk daftar bantuan
@@ -261,6 +327,7 @@ lib/
 public/
   og.svg            Gambar pratinjau sosial
 scripts/
+  test-gamification.mjs Pengujian capaian dan kartu kontrol
   test-risk.mjs     Pengujian skenario logika risiko
 supabase/
   schema.sql        Skema, Row Level Security, dan seed DEMO-01 sampai DEMO-05
@@ -280,18 +347,17 @@ ini dan menyatakannya di layar; laporan tidak masuk daftar bantuan bersama.
 
 ### Statistik
 
-- Estimasi **1,09 juta kasus**, **125 ribu kematian per tahun**, dan Indonesia
-  sebagai negara dengan beban TB peringkat kedua dirujuk Kemenkes ke
-  *Global Tuberculosis Report 2024*:
-  <https://kemkes.go.id/id/menkes-dan-mendagri-tegaskan-komitmen-percepatan-eliminasi-tuberkulosis-tbc-dengan-dukungan-pemerintah-daerah>
+- Menurut *Global Tuberculosis Report 2026* WHO, Indonesia menyumbang
+  sekitar **10% kasus TB dunia pada 2025**, peringkat kedua, dengan
+  estimasi insidensi **371 per 100.000 penduduk** pada tahun data 2025.
+  Laporan terbit November 2026; angka itu bukan angka tahun 2026:
+  <https://www.who.int/publications/i/item/9789240126480>
 - Keberhasilan pengobatan **85,5%** (seluruh kasus TB) dengan target **90%**
   dirujuk dari *Profil Kesehatan Indonesia 2024*:
   <https://kemkes.go.id/id/profil-kesehatan-indonesia-2024>
 - Angka tersebut berbeda kohort dengan keberhasilan pengobatan TB sensitif
   obat **83%** yang dirilis Kemenkes Ditjen P2 pada 9 Mei 2025. Kedua angka
   tidak boleh dipertukarkan tanpa menyebut kohortnya.
-
-Angka 1,09 juta tidak disebut sebagai data tahun 2025.
 
 ## Disclaimer dan batas keamanan
 
@@ -322,6 +388,9 @@ fasilitas kesehatan.
   resmi.
 - Mode privasi menyamarkan istilah pada tampilan pasien, tetapi bukan
   pengganti keamanan akun dan perlindungan data produksi.
+- Capaian dan kartu kontrol mandiri adalah catatan laporan pasien, bukan
+  verifikasi minum obat, dan efektivitasnya mendorong kepatuhan belum
+  diuji bersama tenaga kesehatan.
 
 ## Potensi pengembangan
 
